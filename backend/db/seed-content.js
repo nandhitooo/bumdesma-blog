@@ -199,7 +199,7 @@ const FAQS = [
   {
     question: "Di mana lokasi kantor dan bagaimana menghubungi pengelola?",
     answer:
-      "Kantor berada di Jln. Makam Syekh Sulukhi, Dusun Wilangan RT 003 RW 001 Desa Wilangan, Kecamatan Wilangan, Kabupaten Nganjuk, Jawa Timur 64462. Anda juga dapat menghubungi WhatsApp +62 851-5616-2917 atau email bumdesmapodorukun@gmail.com.",
+      "Kantor berada di Jln. Makam Syekh Sulukhi, Dusun Wilangan RT 001 RW 001 Desa Wilangan, Kecamatan Wilangan, Kabupaten Nganjuk, Jawa Timur 64462. Anda juga dapat menghubungi WhatsApp +62 851-5616-2917 atau email bumdesmapodorukun@gmail.com.",
     sortOrder: 9,
   },
   {
@@ -217,7 +217,9 @@ function assertLength(label, value, max) {
     throw new Error(`${label} wajib diisi.`);
   }
   if (value.trim().length > max) {
-    throw new Error(`${label} ${value.trim().length} karakter, melebihi batas ${max}.`);
+    throw new Error(
+      `${label} ${value.trim().length} karakter, melebihi batas ${max}.`,
+    );
   }
   if (hasMarkup(value)) {
     throw new Error(`${label} harus berupa teks biasa (tanpa < atau >).`);
@@ -226,7 +228,9 @@ function assertLength(label, value, max) {
 
 function assertList(label, list) {
   if (!Array.isArray(list) || list.length > LIMITS.listLength) {
-    throw new Error(`${label} harus berupa array maksimal ${LIMITS.listLength} butir.`);
+    throw new Error(
+      `${label} harus berupa array maksimal ${LIMITS.listLength} butir.`,
+    );
   }
   list.forEach((item, index) =>
     assertLength(`${label} butir ${index + 1}`, item, LIMITS.listItem),
@@ -252,10 +256,7 @@ function assertSiteContentIsValid() {
 function assertDataIsValid() {
   const slugs = new Set();
   for (const service of SERVICES) {
-    if (
-      !SLUG_PATTERN.test(service.slug) ||
-      service.slug.length > LIMITS.slug
-    ) {
+    if (!SLUG_PATTERN.test(service.slug) || service.slug.length > LIMITS.slug) {
       throw new Error(`Slug layanan tidak valid: ${service.slug}`);
     }
     if (slugs.has(service.slug)) {
@@ -263,7 +264,11 @@ function assertDataIsValid() {
     }
     slugs.add(service.slug);
     assertLength(`Judul "${service.slug}"`, service.title, LIMITS.title);
-    assertLength(`Ringkasan "${service.slug}"`, service.summary, LIMITS.summary);
+    assertLength(
+      `Ringkasan "${service.slug}"`,
+      service.summary,
+      LIMITS.summary,
+    );
     assertList(`Syarat "${service.slug}"`, service.requirements);
     assertList(`Alur "${service.slug}"`, service.steps);
     if (!Number.isInteger(service.sortOrder)) {
@@ -280,7 +285,11 @@ function assertDataIsValid() {
       throw new Error(`Pertanyaan FAQ ganda: ${faq.question}`);
     }
     questions.add(key);
-    if (!Number.isInteger(faq.sortOrder) || faq.sortOrder < 0 || faq.sortOrder > 9999) {
+    if (
+      !Number.isInteger(faq.sortOrder) ||
+      faq.sortOrder < 0 ||
+      faq.sortOrder > 9999
+    ) {
       throw new Error(`Urutan FAQ "${faq.question}" harus 0-9999.`);
     }
   }

@@ -279,20 +279,17 @@ export const DEFAULTS = {
       {
         icon: "calendar-check",
         title: "Riwayat Program",
-        desc:
-          "Program Pengembangan Kecamatan (PPK) yang berjalan bertahap sejak tahun 2003 hingga 2014.",
+        desc: "Program Pengembangan Kecamatan (PPK) yang berjalan bertahap sejak tahun 2003 hingga 2014.",
       },
       {
         icon: "scale-balanced",
         title: "Badan Hukum",
-        desc:
-          "Sertifikat Pendaftaran Pendirian Badan Hukum Nomor AHU-00115.AH.01.35.Tahun 2022.",
+        desc: "Sertifikat Pendaftaran Pendirian Badan Hukum Nomor AHU-00115.AH.01.35.Tahun 2022.",
       },
       {
         icon: "location-dot",
         title: "Alamat Kantor",
-        desc:
-          "Kantor beralamat di Dusun Wilangan RT 003 RW 001 Desa Wilangan, Kecamatan Wilangan, Kabupaten Nganjuk, Provinsi Jawa Timur.",
+        desc: "Kantor beralamat di Dusun Wilangan RT 001 RW 001 Desa Wilangan, Kecamatan Wilangan, Kabupaten Nganjuk, Provinsi Jawa Timur.",
       },
     ],
   },
@@ -302,7 +299,7 @@ export const DEFAULTS = {
     paragraphs: [
       "BUMDesma PODO RUKUN LKD bermula dari Program Pengembangan Kecamatan (PPK) yang berjalan bertahap sejak tahun 2003 hingga 2014, meliputi PPK Fase II Siklus 4 sampai Siklus 6, PPK Fase III, PPK PNPM, PNPM Generasi Sehat dan Cerdas, PNPM DSC, PNPM Open Menu, PNPM MP Optimalisasi, PNPM MP, serta PNPM MPD dengan total dana yang diterima Kecamatan Wilangan mencapai Rp 11.353.000.000.",
       "BUMDesa Bersama PODO RUKUN LKD telah memperoleh persetujuan dan pengesahan resmi dari Kementerian Hukum dan Hak Asasi Manusia Republik Indonesia melalui Sertifikat Pendaftaran Pendirian Badan Hukum Nomor AHU-00115.AH.01.35.Tahun 2022.",
-      "Kantor beralamat di Dusun Wilangan RT 003 RW 001 Desa Wilangan, Kecamatan Wilangan, Kabupaten Nganjuk, Provinsi Jawa Timur.",
+      "Kantor beralamat di Dusun Wilangan RT 001 RW 001 Desa Wilangan, Kecamatan Wilangan, Kabupaten Nganjuk, Provinsi Jawa Timur.",
     ],
     profileUrl:
       "https://drive.google.com/file/d/1EvypZ1A4ly4bN0URJ0BAASBzNXsf2AWJ/view?usp=sharing",
@@ -334,32 +331,27 @@ export const DEFAULTS = {
       {
         icon: "coins",
         title: "Dana Bergulir Masyarakat",
-        desc:
-          "Penyediaan modal usaha berkelanjutan bagi kelompok masyarakat desa guna meningkatkan kemandirian ekonomi dan kesejahteraan keluarga.",
+        desc: "Penyediaan modal usaha berkelanjutan bagi kelompok masyarakat desa guna meningkatkan kemandirian ekonomi dan kesejahteraan keluarga.",
       },
       {
         icon: "credit-card",
         title: "Pembelian Kredit",
-        desc:
-          "Layanan pembelian barang secara kredit dengan syarat mudah dan cicilan terjangkau untuk kebutuhan usaha maupun rumah tangga.",
+        desc: "Layanan pembelian barang secara kredit dengan syarat mudah dan cicilan terjangkau untuk kebutuhan usaha maupun rumah tangga.",
       },
       {
         icon: "building-columns",
         title: "Keagenan Bank",
-        desc:
-          "Layanan tarik tunai, transfer, dan pembayaran tagihan tanpa perlu ke bank.",
+        desc: "Layanan tarik tunai, transfer, dan pembayaran tagihan tanpa perlu ke bank.",
       },
       {
         icon: "bus-simple",
         title: "Penyewaan Elf",
-        desc:
-          "Sewa armada Elf dengan driver berpengalaman untuk perjalanan dalam dan luar kota.",
+        desc: "Sewa armada Elf dengan driver berpengalaman untuk perjalanan dalam dan luar kota.",
       },
       {
         icon: "landmark",
         title: "PT. LKM",
-        desc:
-          "Layanan keuangan mikro desa untuk mendukung pertumbuhan ekonomi melalui pembiayaan dan pendampingan usaha.",
+        desc: "Layanan keuangan mikro desa untuk mendukung pertumbuhan ekonomi melalui pembiayaan dan pendampingan usaha.",
       },
     ],
   },
@@ -377,7 +369,7 @@ export const DEFAULTS = {
     description:
       "BUMDESMA Podo Rukun LKD berkomitmen memajukan perekonomian desa melalui pengelolaan usaha yang profesional, transparan, dan inovatif demi kesejahteraan masyarakat Kecamatan Wilangan.",
     address:
-      "Jln. Makam Syekh Sulukhi, Dusun Wilangan RT 003 RW 001 Desa Wilangan, Kec. Wilangan, Kab. Nganjuk, Jawa Timur 64462",
+      "Jln. Makam Syekh Sulukhi, Dusun Wilangan RT 001 RW 001 Desa Wilangan, Kec. Wilangan, Kab. Nganjuk, Jawa Timur 64462",
     phone: "+62 851-5616-2917",
     email: "bumdesmapodorukun@gmail.com",
     social: {
@@ -400,7 +392,10 @@ export const DEFAULTS = {
     servicesHeading: "Unit Layanan Usaha",
     // Tiap unit layanan punya halaman detail sendiri, bukan menuju /layanan semua.
     serviceLinks: [
-      { label: "Dana Bergulir Masyarakat", href: "/layanan/dana-bergulir-masyarakat" },
+      {
+        label: "Dana Bergulir Masyarakat",
+        href: "/layanan/dana-bergulir-masyarakat",
+      },
       { label: "Pembelian Kredit", href: "/layanan/pembelian-kredit" },
       { label: "Keagenan Bank", href: "/layanan/keagenan-bank" },
       { label: "Penyewaan Elf", href: "/layanan/penyewaan-elf" },
@@ -418,8 +413,7 @@ export const DEFAULTS = {
     metaDescription:
       "Situs resmi BUMDESMA Podo Rukun LKD Kecamatan Wilangan, Kabupaten Nganjuk: profil lembaga, layanan unit usaha, kegiatan, dan berita terbaru.",
     feedTitle: "BUMDESMA Podo Rukun",
-    feedDescription:
-      "Kegiatan, layanan, dan berita BUMDESMA Podo Rukun LKD.",
+    feedDescription: "Kegiatan, layanan, dan berita BUMDESMA Podo Rukun LKD.",
     copyright: "BUMDESMA Podo Rukun LKD. Hak Cipta Dilindungi.",
     locationLine: "Kecamatan Wilangan, Kabupaten Nganjuk",
     adminPortalLabel: "Portal Pengelola",
@@ -617,4 +611,3 @@ export async function resetKey(key) {
   const parsedKey = siteContentKeySchema.parse(key);
   await pool.query("DELETE FROM site_content WHERE key = $1", [parsedKey]);
 }
-
