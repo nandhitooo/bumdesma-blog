@@ -208,7 +208,7 @@ function AdminArticles() {
             {visibleArticles.map((article) => (
               <li
                 key={article.id}
-                className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+                className="grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-6"
               >
                 <div className="min-w-0">
                   <h2 className="break-words text-lg font-bold text-gray-900">
@@ -237,7 +237,7 @@ function AdminArticles() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 sm:flex-nowrap sm:justify-end">
                   {user.role === "admin" && (
                     <button
                       type="button"
