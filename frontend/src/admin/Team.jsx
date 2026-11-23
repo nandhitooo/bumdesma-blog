@@ -7,6 +7,7 @@ import Modal from "./components/Modal";
 import PageHeader from "./components/PageHeader";
 import { useConfirm } from "./components/ConfirmDialog";
 import { useToast } from "./components/Toast";
+import useSortableOrder from "./useSortableOrder";
 
 const EMPTY_FORM = {
   name: "",
@@ -29,6 +30,14 @@ function AdminTeam() {
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const fileInput = useRef(null);
+  const sortable = useSortableOrder({
+    items: members,
+    setItems: setMembers,
+    endpoint: "/api/admin/team",
+    setError,
+    setRefreshKey,
+    toast,
+  });
 
   useEffect(() => {
     // Editor tanpa hak akses tidak memanggil endpoint admin sama sekali,
@@ -345,8 +354,28 @@ function AdminTeam() {
             {members.map((member) => (
               <li
                 key={member.id}
+                onDragOver={sortable.handleDragOver}
+                onDrop={(event) => sortable.handleDrop(event, member.id)}
                 className="flex flex-wrap items-center gap-4 px-5 py-4 sm:px-7"
               >
+                <button
+                  type="button"
+                  draggable={!sortable.saving}
+                  disabled={sortable.saving}
+                  onDragStart={(event) =>
+                    sortable.handleDragStart(event, member.id)
+                  }
+                  onDragEnd={sortable.handleDragEnd}
+                  onKeyDown={(event) =>
+                    sortable.handleKeyDown(event, member.id)
+                  }
+                  aria-label={`Geser urutan pengurus: ${member.name}`}
+                  aria-keyshortcuts="ArrowUp ArrowDown"
+                  title="Seret untuk mengubah urutan, atau tekan panah atas/bawah"
+                  className="grid h-11 w-8 shrink-0 cursor-grab place-items-center rounded-lg text-gray-500 hover:bg-gray-100 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <i className="fa-solid fa-grip-vertical" aria-hidden="true"></i>
+                </button>
                 <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-gray-100">
                   {member.photoUrl ? (
                     <img
@@ -375,6 +404,7 @@ function AdminTeam() {
                   <button
                     type="button"
                     onClick={() => startEdit(member)}
+                    disabled={sortable.saving}
                     className="min-h-[44px] rounded-lg bg-gray-100 px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-200"
                   >
                     Ubah
@@ -382,6 +412,7 @@ function AdminTeam() {
                   <button
                     type="button"
                     onClick={() => deleteMember(member)}
+                    disabled={sortable.saving}
                     className="min-h-[44px] rounded-lg bg-red-50 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-100"
                   >
                     Hapus

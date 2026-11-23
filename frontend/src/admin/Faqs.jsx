@@ -7,6 +7,7 @@ import Modal from "./components/Modal";
 import PageHeader from "./components/PageHeader";
 import { useConfirm } from "./components/ConfirmDialog";
 import { useToast } from "./components/Toast";
+import useSortableOrder from "./useSortableOrder";
 
 const EMPTY_FORM = { question: "", answer: "", sortOrder: "0" };
 
@@ -21,6 +22,14 @@ function AdminFaqs() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const sortable = useSortableOrder({
+    items: faqs,
+    setItems: setFaqs,
+    endpoint: "/api/admin/faqs",
+    setError,
+    setRefreshKey,
+    toast,
+  });
 
   useEffect(() => {
     // Editor tanpa hak akses tidak memanggil endpoint admin sama sekali,
@@ -239,8 +248,28 @@ function AdminFaqs() {
             {faqs.map((faq) => (
               <li
                 key={faq.id}
-                className="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:px-7"
+                onDragOver={sortable.handleDragOver}
+                onDrop={(event) => sortable.handleDrop(event, faq.id)}
+                className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 px-5 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:px-7"
               >
+                <button
+                  type="button"
+                  draggable={!sortable.saving}
+                  disabled={sortable.saving}
+                  onDragStart={(event) =>
+                    sortable.handleDragStart(event, faq.id)
+                  }
+                  onDragEnd={sortable.handleDragEnd}
+                  onKeyDown={(event) =>
+                    sortable.handleKeyDown(event, faq.id)
+                  }
+                  aria-label={`Geser urutan FAQ: ${faq.question}`}
+                  aria-keyshortcuts="ArrowUp ArrowDown"
+                  title="Seret untuk mengubah urutan, atau tekan panah atas/bawah"
+                  className="mt-1 grid h-11 w-8 shrink-0 cursor-grab place-items-center rounded-lg text-gray-500 hover:bg-gray-100 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <i className="fa-solid fa-grip-vertical" aria-hidden="true"></i>
+                </button>
                 <div className="min-w-0">
                   <p className="break-words font-bold text-gray-900">{faq.question}</p>
                   <p className="mt-1 whitespace-pre-line break-words text-sm text-gray-600">
@@ -250,10 +279,11 @@ function AdminFaqs() {
                     Urutan: {faq.sortOrder}
                   </p>
                 </div>
-                <div className="flex flex-wrap justify-end gap-2">
+                <div className="col-start-2 flex flex-wrap justify-end gap-2 sm:col-start-auto">
                   <button
                     type="button"
                     onClick={() => startEdit(faq)}
+                    disabled={sortable.saving}
                     className="min-h-[44px] rounded-lg bg-gray-100 px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-200"
                   >
                     Ubah
@@ -261,6 +291,7 @@ function AdminFaqs() {
                   <button
                     type="button"
                     onClick={() => deleteFaq(faq)}
+                    disabled={sortable.saving}
                     className="min-h-[44px] rounded-lg bg-red-50 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-100"
                   >
                     Hapus
