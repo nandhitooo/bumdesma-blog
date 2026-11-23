@@ -239,7 +239,7 @@ function AdminFaqs() {
             {faqs.map((faq) => (
               <li
                 key={faq.id}
-                className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 sm:px-7"
+                className="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:px-7"
               >
                 <div className="min-w-0">
                   <p className="break-words font-bold text-gray-900">{faq.question}</p>
@@ -250,7 +250,7 @@ function AdminFaqs() {
                     Urutan: {faq.sortOrder}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => startEdit(faq)}
