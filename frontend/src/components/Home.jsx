@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import ArticleImage from "./ArticleImage";
+import MotionCard from "./MotionCard";
+import ScrollWordReveal from "./ScrollWordReveal";
 import { useSiteContent } from "../lib/siteContent";
 import { isValidIcon, safeImageUrl } from "../lib/siteContentUtils";
 import { usePageTitle } from "../lib/usePageTitle";
@@ -107,7 +109,7 @@ const Home = () => {
                 {hero.subtitle}
               </span>
               <h1 className="text-3xl md:text-5xl font-bold tracking-tight text-gray-900 leading-tight mb-5 break-words">
-                {hero.title}
+                <ScrollWordReveal>{hero.title}</ScrollWordReveal>
               </h1>
               <p className="text-base sm:text-lg text-gray-600 leading-relaxed mb-8 max-w-2xl">
                 {hero.description}
@@ -145,8 +147,10 @@ const Home = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {hero.highlights.map((item, index) => (
-                <div
+                <MotionCard
+                  as="div"
                   key={index}
+                  delay={index * 0.05}
                   className="bg-white p-6 rounded-lg border border-gray-200 shadow-sm flex flex-col justify-between"
                 >
                   <div>
@@ -162,7 +166,7 @@ const Home = () => {
                       {item.desc}
                     </p>
                   </div>
-                </div>
+                </MotionCard>
               ))}
             </div>
           </div>
@@ -178,7 +182,7 @@ const Home = () => {
                 {sections.home.newsEyebrow}
               </span>
               <h2 className="text-2xl md:text-4xl font-bold text-gray-900 tracking-tight mt-1 break-words">
-                {sections.home.newsTitle}
+                <ScrollWordReveal>{sections.home.newsTitle}</ScrollWordReveal>
               </h2>
               <p className="text-sm sm:text-base text-gray-600 mt-1">
                 {sections.home.newsDescription}
@@ -201,7 +205,7 @@ const Home = () => {
             <div className="space-y-8">
               {/* Featured Article */}
               {featuredArticle && (
-                <article className="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden shadow-sm hover:border-gray-300 transition-colors motion-reduce:transition-none">
+                <MotionCard as="article" className="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden shadow-sm hover:border-gray-300 transition-colors motion-reduce:transition-none">
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-0">
                     <div className="lg:col-span-7 h-64 sm:h-80 lg:h-auto bg-gray-100 overflow-hidden">
                       <ArticleImage
@@ -254,15 +258,17 @@ const Home = () => {
                       </div>
                     </div>
                   </div>
-                </article>
+                </MotionCard>
               )}
 
               {/* Small Article Grid: 3 Columns */}
               {gridArticles.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {gridArticles.map((item) => (
-                    <article
+                  {gridArticles.map((item, index) => (
+                    <MotionCard
+                      as="article"
                       key={item.id}
+                      delay={index * 0.05}
                       className="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden shadow-sm hover:border-gray-300 transition-colors motion-reduce:transition-none flex flex-col"
                     >
                       <div className="h-48 bg-gray-100 overflow-hidden">
@@ -304,7 +310,7 @@ const Home = () => {
                           <i className="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
                         </Link>
                       </div>
-                    </article>
+                    </MotionCard>
                   ))}
                 </div>
               )}

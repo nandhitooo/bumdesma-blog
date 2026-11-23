@@ -4,6 +4,8 @@ import { apiUrl } from "../lib/apiUrl";
 import { useSiteContent } from "../lib/siteContent";
 import { usePageTitle } from "../lib/usePageTitle";
 import { useJsonLd } from "../lib/useJsonLd";
+import MotionCard from "../components/MotionCard";
+import ScrollWordReveal from "../components/ScrollWordReveal";
 
 function Faq() {
   const { sections } = useSiteContent();
@@ -83,7 +85,7 @@ function Faq() {
             {sections.faq.eyebrow}
           </span>
           <h1 className="mt-1 mb-3 text-3xl md:text-5xl font-bold tracking-tight text-gray-900 break-words">
-            {sections.faq.title}
+            <ScrollWordReveal>{sections.faq.title}</ScrollWordReveal>
           </h1>
           <p className="text-base sm:text-lg text-gray-600 leading-relaxed">
             {sections.faq.description}
@@ -105,14 +107,16 @@ function Faq() {
           </p>
         ) : faqs.length ? (
           <ul className="space-y-4">
-            {faqs.map((faq) => {
+            {faqs.map((faq, index) => {
               const panelId = `faq-panel-${faq.id}`;
               const buttonId = `faq-button-${faq.id}`;
               const isOpen = openIds.has(faq.id);
 
               return (
-                <li
+                <MotionCard
+                  as="li"
                   key={faq.id}
+                  delay={index * 0.05}
                   className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-colors hover:border-gray-300"
                 >
                   <h2>
@@ -124,7 +128,9 @@ function Faq() {
                       onClick={() => toggle(faq.id)}
                       className="flex min-h-[44px] w-full items-center justify-between gap-4 px-5 py-4 text-left text-base font-bold text-gray-900 transition-colors motion-reduce:transition-none hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-inset sm:px-6"
                     >
-                      <span className="break-words leading-snug">{faq.question}</span>
+                      <span className="break-words leading-snug">
+                        <ScrollWordReveal>{faq.question}</ScrollWordReveal>
+                      </span>
                       <i
                         className={`fa-solid ${
                           isOpen ? "fa-minus" : "fa-plus"
@@ -142,14 +148,14 @@ function Faq() {
                   >
                     <p className="whitespace-pre-line break-words">{faq.answer}</p>
                   </div>
-                </li>
+                </MotionCard>
               );
             })}
           </ul>
         ) : (
           <div className="rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
             <h2 className="mb-1 text-lg font-bold text-gray-900">
-              {sections.faq.emptyTitle}
+              <ScrollWordReveal>{sections.faq.emptyTitle}</ScrollWordReveal>
             </h2>
             <p className="text-sm text-gray-600">
               {sections.faq.emptyText}

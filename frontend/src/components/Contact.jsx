@@ -3,6 +3,8 @@ import "@fortawesome/fontawesome-free/css/all.min.css";
 import { apiUrl } from "../lib/apiUrl";
 import { useSiteContent } from "../lib/siteContent";
 import { safeWaLink, safeMailto, safeHttpsUrl } from "../lib/siteContentUtils";
+import MotionCard from "./MotionCard";
+import ScrollWordReveal from "./ScrollWordReveal";
 
 const EMPTY_FORM = { name: "", email: "", phone: "", message: "", website: "" };
 
@@ -83,7 +85,7 @@ const Contact = () => {
             {labels.eyebrow}
           </span>
           <h2 className="text-2xl md:text-4xl font-bold text-gray-900 tracking-tight mt-1 mb-3 break-words">
-            {labels.title}
+            <ScrollWordReveal>{labels.title}</ScrollWordReveal>
           </h2>
           <p className="text-base text-gray-600">
             {labels.description}
@@ -94,8 +96,10 @@ const Contact = () => {
           {/* Info Column */}
           <div className="lg:col-span-5 space-y-4">
             {contactCards.map((info, index) => (
-              <div
+              <MotionCard
+                as="div"
                 key={index}
+                delay={index * 0.05}
                 className="min-w-0 bg-gray-50 p-5 sm:p-6 rounded-lg border border-gray-200 shadow-sm flex items-start gap-4 hover:border-gray-300 transition-colors motion-reduce:transition-none"
               >
                 <div className="w-10 h-10 bg-brand-light rounded-lg flex items-center justify-center text-brand-primary shrink-0 mt-0.5">
@@ -122,8 +126,8 @@ const Contact = () => {
                       <i className="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true"></i>
                     </a>
                   )}
-                </div>
               </div>
+              </MotionCard>
             ))}
           </div>
 

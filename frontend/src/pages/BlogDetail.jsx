@@ -5,6 +5,7 @@ import ShareButtons from "../components/ShareButtons";
 import RelatedArticles from "../components/RelatedArticles";
 import { apiUrl } from "../lib/apiUrl";
 import { usePageTitle } from "../lib/usePageTitle";
+import ScrollWordReveal from "../components/ScrollWordReveal";
 
 function BlogDetail() {
   const { slug } = useParams();
@@ -130,7 +131,7 @@ function BlogDetail() {
         ) : (
           <div className="border border-gray-200 rounded-lg p-8 sm:p-12 text-center bg-gray-50 shadow-sm">
             <h1 className="text-2xl font-bold text-gray-900 mb-2 break-words">
-              Artikel tidak ditemukan
+              <ScrollWordReveal>Artikel tidak ditemukan</ScrollWordReveal>
             </h1>
             <p role="alert" className="text-sm text-gray-600 mb-6 break-words">
               {error || "Artikel ini tidak tersedia atau belum dipublikasikan."}

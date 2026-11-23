@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import ArticleImage from "../components/ArticleImage";
+import MotionCard from "../components/MotionCard";
+import ScrollWordReveal from "../components/ScrollWordReveal";
 import { apiUrl } from "../lib/apiUrl";
 import { useSiteContent } from "../lib/siteContent";
 import { usePageTitle } from "../lib/usePageTitle";
@@ -55,7 +57,7 @@ function Team() {
             {sections.team.eyebrow}
           </span>
           <h1 className="mt-1 mb-3 text-3xl md:text-5xl font-bold tracking-tight text-gray-900 break-words">
-            {sections.team.title}
+            <ScrollWordReveal>{sections.team.title}</ScrollWordReveal>
           </h1>
           <p className="text-base sm:text-lg text-gray-600 leading-relaxed">
             {sections.team.description}
@@ -77,9 +79,11 @@ function Team() {
           </p>
         ) : members.length ? (
           <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {members.map((member) => (
-              <li
+            {members.map((member, index) => (
+              <MotionCard
+                as="li"
                 key={member.id}
+                delay={index * 0.05}
                 className="min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm hover:border-gray-300 transition-colors"
               >
                 <ArticleImage
@@ -89,7 +93,7 @@ function Team() {
                 />
                 <div className="min-w-0 p-5 sm:p-6">
                   <h2 className="text-base sm:text-lg font-bold text-gray-900 break-words">
-                    {member.name}
+                    <ScrollWordReveal>{member.name}</ScrollWordReveal>
                   </h2>
                   <p className="mt-1 text-sm font-semibold text-brand-primary break-words">
                     {member.position}
@@ -100,13 +104,13 @@ function Team() {
                     </p>
                   )}
                 </div>
-              </li>
+              </MotionCard>
             ))}
           </ul>
         ) : (
           <div className="mx-auto max-w-lg rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
             <h2 className="mb-1 text-lg font-bold text-gray-900">
-              {sections.team.emptyTitle}
+              <ScrollWordReveal>{sections.team.emptyTitle}</ScrollWordReveal>
             </h2>
             <p className="text-sm text-gray-600">
               {sections.team.emptyText}

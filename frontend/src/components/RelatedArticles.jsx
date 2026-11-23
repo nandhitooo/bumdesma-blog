@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import ArticleImage from "./ArticleImage";
+import MotionCard from "./MotionCard";
+import ScrollWordReveal from "./ScrollWordReveal";
 import { formatDate } from "../lib/date";
 import { apiUrl } from "../lib/apiUrl";
 
@@ -36,12 +38,12 @@ function RelatedArticles({ slug }) {
         id="artikel-terkait-judul"
         className="text-base font-bold text-gray-900"
       >
-        Artikel Terkait
+        <ScrollWordReveal>Artikel Terkait</ScrollWordReveal>
       </h2>
       <ul className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {articles.map((article) => (
+        {articles.map((article, index) => (
           <li key={article.id}>
-            <article className="group flex h-full flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-colors motion-reduce:transition-none hover:border-gray-300">
+            <MotionCard as="article" delay={index * 0.05} className="group flex h-full flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-colors motion-reduce:transition-none hover:border-gray-300">
               <Link to={`/blog/${article.slug}`} className="flex h-full flex-col">
                 <ArticleImage
                   src={article.coverImageUrl}
@@ -64,7 +66,7 @@ function RelatedArticles({ slug }) {
                   )}
                 </div>
               </Link>
-            </article>
+            </MotionCard>
           </li>
         ))}
       </ul>

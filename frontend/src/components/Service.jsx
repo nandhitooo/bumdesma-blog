@@ -2,6 +2,8 @@ import "@fortawesome/fontawesome-free/css/all.min.css";
 import { Link } from "react-router-dom";
 import { useSiteContent } from "../lib/siteContent";
 import { isValidIcon } from "../lib/siteContentUtils";
+import MotionCard from "./MotionCard";
+import ScrollWordReveal from "./ScrollWordReveal";
 
 const Service = () => {
   const { services, sections } = useSiteContent();
@@ -15,7 +17,7 @@ const Service = () => {
             {sections.services.eyebrow}
           </span>
           <h2 className="text-2xl md:text-4xl font-bold text-gray-900 tracking-tight mt-1 mb-3 break-words">
-            {sections.services.title}
+            <ScrollWordReveal>{sections.services.title}</ScrollWordReveal>
           </h2>
           <p className="text-base text-gray-600">
             {sections.services.description}
@@ -27,8 +29,10 @@ const Service = () => {
           {items.map((service, index) => {
             const hasValidIcon = isValidIcon(service.icon);
             return (
-              <div
+              <MotionCard
+                as="div"
                 key={index}
+                delay={index * 0.05}
                 className="min-w-0 bg-gray-50 p-6 sm:p-7 rounded-lg border border-gray-200 shadow-sm hover:border-gray-300 transition-colors motion-reduce:transition-none flex flex-col justify-between"
               >
                 <div>
@@ -45,8 +49,8 @@ const Service = () => {
                   <p className="text-sm text-gray-600 leading-relaxed break-words">
                     {service.desc}
                   </p>
-                </div>
               </div>
+              </MotionCard>
             );
           })}
         </div>

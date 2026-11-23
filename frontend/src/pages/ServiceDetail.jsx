@@ -4,6 +4,8 @@ import { useSiteContent } from "../lib/siteContent";
 import { safeWaLink } from "../lib/siteContentUtils";
 import { apiUrl } from "../lib/apiUrl";
 import { usePageTitle } from "../lib/usePageTitle";
+import MotionCard from "../components/MotionCard";
+import ScrollWordReveal from "../components/ScrollWordReveal";
 
 function ServiceDetail() {
   const { slug } = useParams();
@@ -71,7 +73,7 @@ function ServiceDetail() {
             <>
               <i className="fa-solid fa-chevron-right text-[9px] text-gray-400" aria-hidden="true"></i>
               <span className="truncate max-w-[200px] sm:max-w-xs text-gray-900 font-medium">
-                {service.title}
+                <ScrollWordReveal>{service.title}</ScrollWordReveal>
               </span>
             </>
           )}
@@ -109,13 +111,15 @@ function ServiceDetail() {
 
             <section className="mt-10">
               <h2 className="text-xl font-bold text-gray-900">
-                Syarat &amp; Ketentuan
+                <ScrollWordReveal>Syarat &amp; Ketentuan</ScrollWordReveal>
               </h2>
               {requirements.length ? (
                 <ul className="mt-4 space-y-3">
                   {requirements.map((requirement, index) => (
-                    <li
+                    <MotionCard
+                      as="li"
                       key={index}
+                      delay={index * 0.05}
                       className="flex items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm leading-relaxed text-gray-700 sm:text-base shadow-sm"
                     >
                       <i
@@ -123,7 +127,7 @@ function ServiceDetail() {
                         aria-hidden="true"
                       ></i>
                       <span className="min-w-0 break-words">{requirement}</span>
-                    </li>
+                    </MotionCard>
                   ))}
                 </ul>
               ) : (
@@ -135,20 +139,22 @@ function ServiceDetail() {
 
             <section className="mt-10">
               <h2 className="text-xl font-bold text-gray-900">
-                Alur &amp; Prosedur Pengajuan
+                <ScrollWordReveal>Alur &amp; Prosedur Pengajuan</ScrollWordReveal>
               </h2>
               {steps.length ? (
                 <ol className="mt-4 space-y-3">
                   {steps.map((step, index) => (
-                    <li
+                    <MotionCard
+                      as="li"
                       key={index}
+                      delay={index * 0.05}
                       className="flex items-start gap-3.5 rounded-lg border border-gray-200 bg-white p-4 text-sm leading-relaxed text-gray-700 sm:text-base shadow-sm"
                     >
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-light text-xs font-bold text-brand-primary mt-0.5">
                         {index + 1}
                       </span>
                       <span className="min-w-0 break-words">{step}</span>
-                    </li>
+                    </MotionCard>
                   ))}
                 </ol>
               ) : (
@@ -181,7 +187,7 @@ function ServiceDetail() {
         ) : (
           <div className="rounded-lg border border-gray-200 bg-gray-50 p-8 sm:p-12 text-center shadow-sm">
             <h1 className="mb-2 text-2xl font-bold text-gray-900 break-words">
-              Layanan tidak ditemukan
+              <ScrollWordReveal>Layanan tidak ditemukan</ScrollWordReveal>
             </h1>
             <p role="alert" className="mb-6 break-words text-sm text-gray-600">
               {notFound && !error

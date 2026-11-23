@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import ArticleImage from "../components/ArticleImage";
+import ScrollWordReveal from "../components/ScrollWordReveal";
+import MotionCard from "../components/MotionCard";
 import { formatDate } from "../lib/date";
 import { apiUrl } from "../lib/apiUrl";
 import { useSiteContent } from "../lib/siteContent";
@@ -128,7 +130,7 @@ function BlogList() {
             {sections.blog.eyebrow}
           </span>
           <h1 className="text-3xl md:text-5xl font-bold tracking-tight text-gray-900 mt-1 mb-3 break-words">
-            {sections.blog.title}
+            <ScrollWordReveal>{sections.blog.title}</ScrollWordReveal>
           </h1>
           <p className="text-base sm:text-lg text-gray-600 leading-relaxed">
             {sections.blog.description}
@@ -201,7 +203,7 @@ function BlogList() {
           <div className="space-y-8">
             {/* 1 Artikel Unggulan Besar di Atas */}
             {featuredArticle && (
-              <article className="group bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm hover:border-gray-300 transition-colors motion-reduce:transition-none">
+              <MotionCard as="article" className="group bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm hover:border-gray-300 transition-colors motion-reduce:transition-none">
                 <Link to={`/blog/${featuredArticle.slug}`} className="grid grid-cols-1 lg:grid-cols-12 gap-0">
                   <div className="lg:col-span-7 h-64 sm:h-80 lg:h-auto bg-gray-100 overflow-hidden">
                     <ArticleImage
@@ -224,7 +226,7 @@ function BlogList() {
                         )}
                       </div>
                       <h2 className="text-xl sm:text-2xl font-bold text-gray-900 group-hover:text-brand-primary transition-colors motion-reduce:transition-none leading-snug mb-3 break-words line-clamp-2">
-                        {featuredArticle.title}
+                        <ScrollWordReveal>{featuredArticle.title}</ScrollWordReveal>
                       </h2>
                       <p className="text-sm text-gray-600 leading-relaxed mb-6 break-words line-clamp-3">
                         {featuredArticle.excerpt}
@@ -236,15 +238,17 @@ function BlogList() {
                     </span>
                   </div>
                 </Link>
-              </article>
+              </MotionCard>
             )}
 
             {/* Grid Kartu: 1 kolom (mobile) / 2 kolom (tablet) / 3 kolom (desktop) */}
             {gridArticles.length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {gridArticles.map((article) => (
-                  <article
+                {gridArticles.map((article, index) => (
+                  <MotionCard
+                    as="article"
                     key={article.id}
+                    delay={index * 0.05}
                     className="group bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm hover:border-gray-300 transition-colors motion-reduce:transition-none flex flex-col"
                   >
                     <Link to={`/blog/${article.slug}`} className="flex-1 flex flex-col">
@@ -271,7 +275,7 @@ function BlogList() {
                             )}
                           </div>
                           <h2 className="text-base sm:text-lg font-bold text-gray-900 group-hover:text-brand-primary transition-colors motion-reduce:transition-none leading-snug mb-2 break-words line-clamp-2">
-                            {article.title}
+                            <ScrollWordReveal>{article.title}</ScrollWordReveal>
                           </h2>
                           <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed mb-4 break-words">
                             {article.excerpt}
@@ -284,7 +288,7 @@ function BlogList() {
                         </span>
                       </div>
                     </Link>
-                  </article>
+                  </MotionCard>
                 ))}
               </div>
             )}
@@ -292,7 +296,7 @@ function BlogList() {
         ) : (
           <div className="mx-auto max-w-lg rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
             <h2 className="text-lg font-bold text-gray-900 mb-1">
-              {sections.blog.emptyTitle}
+              <ScrollWordReveal>{sections.blog.emptyTitle}</ScrollWordReveal>
             </h2>
             <p className="text-sm text-gray-600 mb-5">
               {sections.blog.emptyText}

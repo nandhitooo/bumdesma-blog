@@ -4,6 +4,8 @@ import { formatDate } from "../lib/date";
 import { apiUrl } from "../lib/apiUrl";
 import { useSiteContent } from "../lib/siteContent";
 import { usePageTitle } from "../lib/usePageTitle";
+import MotionCard from "../components/MotionCard";
+import ScrollWordReveal from "../components/ScrollWordReveal";
 
 function Gallery() {
   const { sections } = useSiteContent();
@@ -105,7 +107,7 @@ function Gallery() {
             {sections.gallery.eyebrow}
           </span>
           <h1 className="mt-1 mb-3 text-3xl md:text-5xl font-bold tracking-tight text-gray-900 break-words">
-            {sections.gallery.title}
+            <ScrollWordReveal>{sections.gallery.title}</ScrollWordReveal>
           </h1>
           <p className="text-base sm:text-lg text-gray-600 leading-relaxed">
             {sections.gallery.description}
@@ -128,7 +130,7 @@ function Gallery() {
         ) : items.length ? (
           <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((item, index) => (
-              <li key={item.id}>
+              <MotionCard as="li" key={item.id} delay={index * 0.05}>
                 <button
                   ref={(node) => {
                     triggers.current[index] = node;
@@ -169,13 +171,13 @@ function Gallery() {
                     </span>
                   )}
                 </button>
-              </li>
+              </MotionCard>
             ))}
           </ul>
         ) : (
           <div className="mx-auto max-w-lg rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
             <h2 className="mb-1 text-lg font-bold text-gray-900">
-              {sections.gallery.emptyTitle}
+              <ScrollWordReveal>{sections.gallery.emptyTitle}</ScrollWordReveal>
             </h2>
             <p className="text-sm text-gray-600">
               {sections.gallery.emptyText}

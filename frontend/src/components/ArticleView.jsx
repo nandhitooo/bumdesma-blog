@@ -1,5 +1,6 @@
 import ArticleImage from "./ArticleImage";
 import { formatDate } from "../lib/date";
+import ScrollWordReveal from "./ScrollWordReveal";
 
 function hasVisibleContent(html) {
   if (!html) return false;
@@ -43,9 +44,11 @@ function ArticleView({ article, showPlaceholders = false }) {
       {/* Title */}
       <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-gray-900 leading-tight mb-6 break-words">
         {hasTitle ? (
-          title
+          <ScrollWordReveal>{title}</ScrollWordReveal>
         ) : showPlaceholders ? (
-          <span className="text-gray-400">Judul belum diisi</span>
+          <span className="text-gray-400">
+            <ScrollWordReveal>Judul belum diisi</ScrollWordReveal>
+          </span>
         ) : null}
       </h1>
 

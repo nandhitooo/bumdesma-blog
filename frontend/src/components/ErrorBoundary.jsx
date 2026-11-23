@@ -1,4 +1,5 @@
 import { Component } from "react";
+import ScrollWordReveal from "./ScrollWordReveal";
 
 // Menangkap error render supaya pengguna tidak melihat halaman kosong tanpa
 // penjelasan. `resetKey` (pathname) membuat pembatas ini mencoba merender ulang
@@ -30,7 +31,7 @@ class ErrorBoundary extends Component {
       <main className="flex min-h-[70vh] items-center justify-center bg-white px-6 py-16">
         <div className="max-w-lg text-center">
           <h1 className="text-2xl font-bold text-gray-900">
-            Halaman ini gagal ditampilkan
+            <ScrollWordReveal>Halaman ini gagal ditampilkan</ScrollWordReveal>
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-gray-600">
             Terjadi kesalahan saat memuat halaman. Coba muat ulang, atau kembali ke

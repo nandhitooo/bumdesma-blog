@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
+import LenisProvider from "./components/LenisProvider";
 import Header from "./components/Header";
 import ScrollToTop from "./components/ScrollToTop";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -69,9 +70,10 @@ function App() {
 
   return (
     <SiteContentProvider>
-      <ScrollToTop />
-      <ErrorBoundary resetKey={location.pathname}>
-        <Routes>
+      <LenisProvider>
+        <ScrollToTop />
+        <ErrorBoundary resetKey={location.pathname}>
+          <Routes>
           <Route
             path="/"
             element={
@@ -218,8 +220,9 @@ function App() {
             <Route path="audit" element={<AdminAuditLog />} />
           </Route>
           <Route path="*" element={<NotFound />} />
-        </Routes>
-      </ErrorBoundary>
+          </Routes>
+        </ErrorBoundary>
+      </LenisProvider>
     </SiteContentProvider>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import ScrollWordReveal from "./ScrollWordReveal";
 
 function copyWithFallback(text) {
   const field = document.createElement("textarea");
@@ -50,7 +51,7 @@ function ShareButtons({ title, slug }) {
   return (
     <section className="mt-12 border-t border-gray-200 pt-8" aria-labelledby="bagikan-judul">
       <h2 id="bagikan-judul" className="text-sm font-bold text-gray-900">
-        Bagikan artikel ini
+        <ScrollWordReveal>Bagikan artikel ini</ScrollWordReveal>
       </h2>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <a

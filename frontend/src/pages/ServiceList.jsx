@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { apiUrl } from "../lib/apiUrl";
 import { useSiteContent } from "../lib/siteContent";
 import { usePageTitle } from "../lib/usePageTitle";
+import MotionCard from "../components/MotionCard";
+import ScrollWordReveal from "../components/ScrollWordReveal";
 
 function ServiceList() {
   const { sections } = useSiteContent();
@@ -54,7 +56,7 @@ function ServiceList() {
             {sections.serviceList.eyebrow}
           </span>
           <h1 className="mt-1 mb-3 text-3xl md:text-5xl font-bold tracking-tight text-gray-900 break-words">
-            {sections.serviceList.title}
+            <ScrollWordReveal>{sections.serviceList.title}</ScrollWordReveal>
           </h1>
           <p className="text-base sm:text-lg text-gray-600 leading-relaxed">
             {sections.serviceList.description}
@@ -76,14 +78,16 @@ function ServiceList() {
           </p>
         ) : services.length ? (
           <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((service) => (
-              <li
+            {services.map((service, index) => (
+              <MotionCard
+                as="li"
                 key={service.id}
+                delay={index * 0.05}
                 className="flex min-w-0 flex-col rounded-lg border border-gray-200 bg-white p-6 sm:p-7 shadow-sm transition-colors motion-reduce:transition-none hover:border-gray-300 justify-between"
               >
                 <div>
                   <h2 className="text-lg font-bold text-gray-900 break-words mb-2">
-                    {service.title}
+                    <ScrollWordReveal>{service.title}</ScrollWordReveal>
                   </h2>
                   <p className="break-words text-sm leading-relaxed text-gray-600 line-clamp-3">
                     {service.summary || "Belum ada ringkasan."}
@@ -99,13 +103,13 @@ function ServiceList() {
                     aria-hidden="true"
                   ></i>
                 </Link>
-              </li>
+              </MotionCard>
             ))}
           </ul>
         ) : (
           <div className="mx-auto max-w-lg rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
             <h2 className="mb-1 text-lg font-bold text-gray-900">
-              {sections.serviceList.emptyTitle}
+              <ScrollWordReveal>{sections.serviceList.emptyTitle}</ScrollWordReveal>
             </h2>
             <p className="text-sm text-gray-600">
               {sections.serviceList.emptyText}

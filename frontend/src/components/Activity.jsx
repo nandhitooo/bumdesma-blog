@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import ArticleImage from "./ArticleImage";
+import MotionCard from "./MotionCard";
+import ScrollWordReveal from "./ScrollWordReveal";
 import { apiUrl } from "../lib/apiUrl";
 import { useSiteContent } from "../lib/siteContent";
 import kegiatan1 from "../assets/kegiatan/kegiatan1.jpg";
@@ -122,7 +124,7 @@ const Activity = () => {
               {sections.activity.eyebrow}
             </span>
             <h2 className="text-2xl md:text-4xl font-bold text-gray-900 tracking-tight mt-1 mb-2 break-words">
-              {sections.activity.title}
+              <ScrollWordReveal>{sections.activity.title}</ScrollWordReveal>
             </h2>
             <p className="text-base text-gray-600">
               {sections.activity.description}
@@ -139,7 +141,7 @@ const Activity = () => {
 
         {/* 3 Columns Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {currentItems.map((item) => {
+          {currentItems.map((item, index) => {
             const isArticle = usingArticles;
             const image = isArticle ? item.coverImageUrl : item.image;
             const title = item.title;
@@ -153,8 +155,10 @@ const Activity = () => {
               : item.to;
 
             return (
-              <article
+              <MotionCard
+                as="article"
                 key={isArticle ? item.id : item.key}
+                delay={index * 0.05}
                 className="group bg-white rounded-lg overflow-hidden border border-gray-200 shadow-sm hover:border-gray-300 transition-colors motion-reduce:transition-none flex flex-col"
               >
                 <Link to={targetLink} className="flex-1 flex flex-col">
@@ -181,7 +185,7 @@ const Activity = () => {
                     </span>
                   </div>
                 </Link>
-              </article>
+              </MotionCard>
             );
           })}
         </div>

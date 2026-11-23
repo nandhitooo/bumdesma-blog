@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import "@fortawesome/fontawesome-free/css/all.min.css";
+import MotionCard from "../components/MotionCard";
+import ScrollWordReveal from "../components/ScrollWordReveal";
 
 const features = [
   {
@@ -71,7 +73,9 @@ function CmsLanding() {
               Modul CMS
             </span>
             <h1 className="text-3xl md:text-5xl font-bold tracking-tight text-gray-900 leading-tight mb-5">
-              Kelola Konten Situs BUMDESMA dari Satu Panel
+              <ScrollWordReveal>
+                Kelola Konten Situs BUMDESMA dari Satu Panel
+              </ScrollWordReveal>
             </h1>
             <p className="text-base sm:text-lg text-gray-600 leading-relaxed mb-8">
               Modul CMS BUMDESMA Podo Rukun LKD membantu pengelola menulis
@@ -109,7 +113,7 @@ function CmsLanding() {
               Fitur Utama
             </span>
             <h2 className="text-2xl md:text-4xl font-bold text-gray-900 tracking-tight mt-1 mb-3">
-              Semua yang Dibutuhkan Pengelola
+              <ScrollWordReveal>Semua yang Dibutuhkan Pengelola</ScrollWordReveal>
             </h2>
             <p className="text-base text-gray-600">
               Fitur disusun sederhana supaya pengurus desa dapat mengelola
@@ -118,9 +122,11 @@ function CmsLanding() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {features.map((feature) => (
-              <div
+            {features.map((feature, index) => (
+              <MotionCard
+                as="div"
                 key={feature.title}
+                delay={index * 0.05}
                 className="bg-white p-6 sm:p-7 rounded-lg border border-gray-200 shadow-sm hover:border-gray-300 transition-colors"
               >
                 <div className="w-11 h-11 bg-brand-light rounded-lg flex items-center justify-center text-brand-primary mb-5">
@@ -135,7 +141,7 @@ function CmsLanding() {
                 <p className="text-sm text-gray-600 leading-relaxed">
                   {feature.desc}
                 </p>
-              </div>
+              </MotionCard>
             ))}
           </div>
         </div>
@@ -149,7 +155,7 @@ function CmsLanding() {
               Cara Kerja
             </span>
             <h2 className="text-2xl md:text-4xl font-bold text-gray-900 tracking-tight mt-1 mb-3">
-              Tiga Langkah Menerbitkan Artikel
+              <ScrollWordReveal>Tiga Langkah Menerbitkan Artikel</ScrollWordReveal>
             </h2>
             <p className="text-base text-gray-600">
               Dari login sampai artikel tampil di halaman blog publik.
@@ -157,9 +163,11 @@ function CmsLanding() {
           </div>
 
           <ol className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {steps.map((step) => (
-              <li
+            {steps.map((step, index) => (
+              <MotionCard
+                as="li"
                 key={step.number}
+                delay={index * 0.05}
                 className="bg-gray-50 p-6 sm:p-7 rounded-lg border border-gray-200 shadow-sm"
               >
                 <span className="w-9 h-9 rounded-lg bg-brand-primary text-white text-sm font-bold flex items-center justify-center mb-5">
@@ -171,7 +179,7 @@ function CmsLanding() {
                 <p className="text-sm text-gray-600 leading-relaxed">
                   {step.desc}
                 </p>
-              </li>
+              </MotionCard>
             ))}
           </ol>
         </div>
@@ -183,7 +191,7 @@ function CmsLanding() {
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
             <div className="max-w-2xl">
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-3">
-                Siap Mengelola Konten Desa?
+                <ScrollWordReveal>Siap Mengelola Konten Desa?</ScrollWordReveal>
               </h2>
               <p className="text-base text-brand-light leading-relaxed">
                 Masuk ke panel CMS untuk mulai menulis artikel, mengatur

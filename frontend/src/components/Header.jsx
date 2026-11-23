@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import LenisContext from "./LenisContext";
 import podoRukun from "../assets/podo-rukun.png";
 import bumdesmaNganjuk from "../assets/bumdesma-nganjuk.png";
 import "@fortawesome/fontawesome-free/css/all.min.css";
@@ -167,8 +168,17 @@ function DesktopMoreMenu({ items, active, onNavClick, moreLabel }) {
   );
 }
 
-function scrollToSection(section) {
-  section?.scrollIntoView({
+function scrollToSection(section, lenis) {
+  if (!section) return;
+
+  if (lenis) {
+    const scrollMarginTop =
+      Number.parseFloat(window.getComputedStyle(section).scrollMarginTop) || 0;
+    lenis.scrollTo(section, { offset: -scrollMarginTop });
+    return;
+  }
+
+  section.scrollIntoView({
     behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ? "auto"
       : "smooth",
@@ -251,6 +261,7 @@ function MobileNavigation({ active, onNavClick, items }) {
 export default function Header() {
   const [scrollActive, setScrollActive] = useState("home");
   const location = useLocation();
+  const lenis = useContext(LenisContext);
   const { site } = useSiteContent();
   const navItems = buildNavItems(site.nav);
   const primaryItems = navItems.filter((item) => item.group === "primary");
@@ -315,6 +326,7 @@ export default function Header() {
 
   useEffect(() => {
     if (location.pathname !== "/" || !location.hash) return undefined;
+    if (lenis === undefined) return undefined;
 
     const id = location.hash.slice(1);
     const section = document.getElementById(id);
@@ -325,14 +337,14 @@ export default function Header() {
     let correctionTimer;
     const observer = new ResizeObserver(() => {
       window.clearTimeout(correctionTimer);
-      correctionTimer = window.setTimeout(() => scrollToSection(section), 80);
+      correctionTimer = window.setTimeout(() => scrollToSection(section, lenis), 80);
     });
     preceding
       .slice(0, sectionIndex)
       .forEach((element) => observer.observe(element));
 
     const frame = window.requestAnimationFrame(() => {
-      scrollToSection(section);
+      scrollToSection(section, lenis);
       setScrollActive(id);
     });
     const stopObserving = window.setTimeout(() => observer.disconnect(), 3000);
@@ -342,7 +354,7 @@ export default function Header() {
       window.clearTimeout(stopObserving);
       observer.disconnect();
     };
-  }, [location.pathname, location.hash]);
+  }, [lenis, location.pathname, location.hash]);
 
   const handleNavClick = (item) => {
     if (
@@ -350,7 +362,7 @@ export default function Header() {
       location.hash === `#${item.id}` &&
       item.id !== "blog"
     ) {
-      scrollToSection(document.getElementById(item.id));
+      scrollToSection(document.getElementById(item.id), lenis);
     }
   };
 
@@ -371,7 +383,7 @@ export default function Header() {
           className="flex min-w-0 shrink items-center gap-3 rounded-lg p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
           onClick={() => {
             if (location.pathname === "/" && location.hash === "#home") {
-              scrollToSection(document.getElementById("home"));
+              scrollToSection(document.getElementById("home"), lenis);
             }
           }}
         >

@@ -2,6 +2,7 @@ import podorukun from "../assets/podo-rukun.png";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import { useSiteContent } from "../lib/siteContent";
 import { safeHttpsUrl, safeImageUrl } from "../lib/siteContentUtils";
+import ScrollWordReveal from "./ScrollWordReveal";
 
 const About = () => {
   const { about, visionMission, sections, site } = useSiteContent();
@@ -23,7 +24,7 @@ const About = () => {
             {sections.about.eyebrow}
           </span>
           <h2 className="text-2xl md:text-4xl font-bold text-gray-900 tracking-tight mt-1 mb-3 break-words">
-            {about.heading}
+            <ScrollWordReveal>{about.heading}</ScrollWordReveal>
           </h2>
           <p className="text-base text-gray-600">
             {about.location}
@@ -85,7 +86,7 @@ const About = () => {
               {visionMission.eyebrow}
             </span>
             <h2 className="mt-1 text-xl font-bold tracking-tight text-gray-900 sm:text-2xl lg:text-3xl">
-              {visionMission.title}
+              <ScrollWordReveal>{visionMission.title}</ScrollWordReveal>
             </h2>
           </div>
           <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">

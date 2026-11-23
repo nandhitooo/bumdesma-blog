@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import ScrollWordReveal from "../components/ScrollWordReveal";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import { usePageTitle } from "../lib/usePageTitle";
@@ -13,7 +14,7 @@ function NotFound() {
         <div className="max-w-md w-full text-center bg-white border border-gray-200 rounded-lg p-8 sm:p-10 shadow-sm">
           <p className="text-6xl font-bold text-brand-primary mb-3">404</p>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2 break-words">
-            Halaman tidak ditemukan
+            <ScrollWordReveal>Halaman tidak ditemukan</ScrollWordReveal>
           </h1>
           <p className="text-sm text-gray-600 mb-6 break-words leading-relaxed">
             Halaman yang Anda cari mungkin telah dipindahkan, dihapus, atau alamat URL yang Anda masukkan salah.

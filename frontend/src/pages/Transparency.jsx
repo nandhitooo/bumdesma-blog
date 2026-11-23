@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { apiUrl } from "../lib/apiUrl";
 import { useSiteContent } from "../lib/siteContent";
 import { usePageTitle } from "../lib/usePageTitle";
+import MotionCard from "../components/MotionCard";
+import ScrollWordReveal from "../components/ScrollWordReveal";
 
 function groupByYear(documents) {
   const groups = [];
@@ -69,7 +71,7 @@ function Transparency() {
             {sections.transparency.eyebrow}
           </span>
           <h1 className="mt-1 mb-3 text-3xl md:text-5xl font-bold tracking-tight text-gray-900 break-words">
-            {sections.transparency.title}
+            <ScrollWordReveal>{sections.transparency.title}</ScrollWordReveal>
           </h1>
           <p className="text-base sm:text-lg text-gray-600 leading-relaxed">
             {sections.transparency.description}
@@ -101,12 +103,16 @@ function Transparency() {
                     className="fa-regular fa-folder-open text-brand-primary text-lg"
                     aria-hidden="true"
                   ></i>
-                  <span>Tahun {group.year}</span>
+                  <span>
+                    <ScrollWordReveal>{`Tahun ${group.year}`}</ScrollWordReveal>
+                  </span>
                 </h2>
                 <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {group.documents.map((document) => (
-                    <li
+                  {group.documents.map((document, index) => (
+                    <MotionCard
+                      as="li"
                       key={document.id}
+                      delay={index * 0.05}
                       className="flex h-full min-w-0 flex-col rounded-lg border border-gray-200 bg-white p-6 shadow-sm hover:border-gray-300 transition-colors"
                     >
                       <h3 className="text-base font-bold text-gray-900 break-words">
@@ -129,7 +135,7 @@ function Transparency() {
                           aria-hidden="true"
                         ></i>
                       </a>
-                    </li>
+                    </MotionCard>
                   ))}
                 </ul>
               </section>
@@ -138,7 +144,7 @@ function Transparency() {
         ) : (
           <div className="mx-auto max-w-lg rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
             <h2 className="mb-1 text-lg font-bold text-gray-900">
-              {sections.transparency.emptyTitle}
+              <ScrollWordReveal>{sections.transparency.emptyTitle}</ScrollWordReveal>
             </h2>
             <p className="text-sm text-gray-600">
               {sections.transparency.emptyText}
