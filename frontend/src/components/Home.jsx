@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import ArticleImage from "./ArticleImage";
+import LenisContext from "./LenisContext";
 import MotionCard from "./MotionCard";
 import ScrollWordReveal from "./ScrollWordReveal";
 import { useSiteContent } from "../lib/siteContent";
@@ -46,6 +47,7 @@ const defaultHighlights = [
 
 const Home = () => {
   const { contact, hero, sections, site } = useSiteContent();
+  const lenis = useContext(LenisContext);
   // Deskripsi beranda memakai ringkasan hero, URL kanonik menunjuk akar situs.
   usePageTitle({ description: hero.description, path: "/" });
   // JSON-LD Organization menjelaskan lembaga ke mesin pencari: nama resmi,
@@ -97,6 +99,19 @@ const Home = () => {
   const featuredArticle = displayArticles[0];
   const gridArticles = displayArticles.slice(1, 4);
 
+  // Anchor biasa membuat browser melompat langsung. Saat Lenis aktif, gulir
+  // dijalankan lewat Lenis supaya tetap mulus; jarak ke header sticky diambil
+  // dari scroll-mt-18 pada section tujuan.
+  const handleNewsCta = (event) => {
+    const target = document.getElementById("berita-terbaru");
+    if (!lenis || !target) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    event.preventDefault();
+    // Lenis mengurangi scroll-margin-top section tujuan secara otomatis.
+    lenis.scrollTo(target);
+  };
+
   return (
     <div id="home" className="scroll-mt-18">
       {/* Hero Section: 2 Columns */}
@@ -117,6 +132,7 @@ const Home = () => {
               <div>
                 <a
                   href="#berita-terbaru"
+                  onClick={handleNewsCta}
                   className="inline-flex min-h-[44px] items-center gap-2 bg-brand-primary hover:bg-brand-dark text-white text-sm sm:text-base font-medium px-6 py-3 rounded-lg shadow-sm transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
                 >
                   <span>{hero.buttonLabel}</span>

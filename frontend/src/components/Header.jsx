@@ -172,9 +172,9 @@ function scrollToSection(section, lenis) {
   if (!section) return;
 
   if (lenis) {
-    const scrollMarginTop =
-      Number.parseFloat(window.getComputedStyle(section).scrollMarginTop) || 0;
-    lenis.scrollTo(section, { offset: -scrollMarginTop });
+    // Lenis sudah memperhitungkan scroll-margin-top milik section tujuan
+    // (jarak ke header sticky), jadi tidak perlu offset tambahan.
+    lenis.scrollTo(section);
     return;
   }
 
