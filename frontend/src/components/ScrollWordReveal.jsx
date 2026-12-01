@@ -21,23 +21,24 @@ function ScrollWordReveal({ children }) {
         gsap.registerPlugin(scrollTriggerModule.ScrollTrigger);
         media = gsap.matchMedia();
         media.add("(prefers-reduced-motion: no-preference)", () => {
-          gsap.fromTo(
-            root.querySelectorAll("[data-word-reveal]"),
-            { yPercent: 110, opacity: 0 },
-            {
-              yPercent: 0,
-              opacity: 1,
-              duration: 0.65,
-              ease: "power3.out",
-              stagger: 0.045,
-              immediateRender: false,
-              scrollTrigger: {
-                trigger,
-                start: "top 88%",
-                once: true,
-              },
+          const words = root.querySelectorAll("[data-word-reveal]");
+
+          // Kata disembunyikan lebih dulu. Tanpa ini, judul di bawah lipatan
+          // tampil utuh sampai trigger tercapai lalu melompat hilang sebelum
+          // animasi mulai, sehingga reveal per kata terlihat berkedip.
+          gsap.set(words, { yPercent: 110, opacity: 0 });
+          gsap.to(words, {
+            yPercent: 0,
+            opacity: 1,
+            duration: 0.65,
+            ease: "power3.out",
+            stagger: 0.045,
+            scrollTrigger: {
+              trigger,
+              start: "top 88%",
+              once: true,
             },
-          );
+          });
         });
       })
       .catch((error) => {
