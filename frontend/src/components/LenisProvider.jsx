@@ -11,9 +11,17 @@ function LenisProvider({ children }) {
   // cukup memakai scroll bawaan browser.
   const isPublicRoute = !pathname.startsWith("/admin");
 
+  // Smooth scroll hanya untuk perangkat berpenunjuk presisi. Di layar sentuh
+  // gulir native sudah mulus, dan loop Lenis yang berjalan tiap frame hanya
+  // menambah beban CPU. Pengguna yang meminta gerak minimal juga tidak
+  // membutuhkan smoothing.
+  const needsSmoothScroll = () =>
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
   useEffect(() => {
     setLenis(undefined);
-    if (!isPublicRoute) return undefined;
+    if (!isPublicRoute || !needsSmoothScroll()) return undefined;
 
     let active = true;
     let instance;

@@ -80,7 +80,7 @@ function ServiceDetail() {
             <>
               <i className="fa-solid fa-chevron-right text-[9px] text-gray-400" aria-hidden="true"></i>
               <span className="truncate max-w-[200px] sm:max-w-xs text-gray-900 font-medium">
-                <ScrollWordReveal>{service.title}</ScrollWordReveal>
+                {service.title}
               </span>
             </>
           )}

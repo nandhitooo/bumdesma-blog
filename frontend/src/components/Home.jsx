@@ -107,12 +107,21 @@ const Home = () => {
   // dari scroll-mt-18 pada section tujuan.
   const handleNewsCta = (event) => {
     const target = document.getElementById("berita-terbaru");
-    if (!lenis || !target) return;
+    if (!target) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
     event.preventDefault();
-    // Lenis mengurangi scroll-margin-top section tujuan secara otomatis.
-    lenis.scrollTo(target);
+    if (lenis) {
+      // Lenis mengurangi scroll-margin-top section tujuan secara otomatis.
+      lenis.scrollTo(target);
+      return;
+    }
+    // Tanpa Lenis (layar sentuh atau gerak minimal), gulir native dipakai.
+    target.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
   };
 
   return (

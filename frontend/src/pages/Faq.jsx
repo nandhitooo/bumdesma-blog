@@ -136,7 +136,7 @@ function Faq() {
                       className="flex min-h-[44px] w-full items-center justify-between gap-4 px-5 py-4 text-left text-base font-bold text-gray-900 transition-colors motion-reduce:transition-none hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-inset sm:px-6"
                     >
                       <span className="break-words leading-snug">
-                        <ScrollWordReveal>{faq.question}</ScrollWordReveal>
+                        {faq.question}
                       </span>
                       <i
                         className={`fa-solid ${

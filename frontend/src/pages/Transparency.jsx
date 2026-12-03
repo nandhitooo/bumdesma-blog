@@ -110,9 +110,7 @@ function Transparency() {
                     className="fa-regular fa-folder-open text-brand-primary text-lg"
                     aria-hidden="true"
                   ></i>
-                  <span>
-                    <ScrollWordReveal>{`Tahun ${group.year}`}</ScrollWordReveal>
-                  </span>
+                  <span>{`Tahun ${group.year}`}</span>
                 </h2>
                 <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {group.documents.map((document, index) => (

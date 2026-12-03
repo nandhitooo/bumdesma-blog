@@ -94,7 +94,7 @@ function ServiceList() {
               >
                 <div>
                   <h2 className="text-lg font-bold text-gray-900 break-words mb-2">
-                    <ScrollWordReveal>{service.title}</ScrollWordReveal>
+                    {service.title}
                   </h2>
                   <p className="break-words text-sm leading-relaxed text-gray-600 line-clamp-3">
                     {service.summary || "Belum ada ringkasan."}

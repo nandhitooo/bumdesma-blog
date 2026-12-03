@@ -100,7 +100,7 @@ function Team() {
                 />
                 <div className="min-w-0 p-5 sm:p-6">
                   <h2 className="text-base sm:text-lg font-bold text-gray-900 break-words">
-                    <ScrollWordReveal>{member.name}</ScrollWordReveal>
+                    {member.name}
                   </h2>
                   <p className="mt-1 text-sm font-semibold text-brand-primary break-words">
                     {member.position}
