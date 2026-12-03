@@ -5,10 +5,13 @@ import { apiUrl } from "../lib/apiUrl";
 import { useSiteContent } from "../lib/siteContent";
 import { usePageTitle } from "../lib/usePageTitle";
 import MotionCard from "../components/MotionCard";
+import PageMain from "../components/PageMain";
 import ScrollWordReveal from "../components/ScrollWordReveal";
+import useScrollReveal from "../lib/useScrollReveal";
 
 function Gallery() {
   const { sections } = useSiteContent();
+  const sectionRef = useScrollReveal();
   usePageTitle({
     title: "Galeri",
     description: sections.gallery.description,
@@ -90,10 +93,14 @@ function Gallery() {
   };
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-dvh bg-gray-50 py-12 md:py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <PageMain className="min-h-dvh bg-gray-50 py-12 md:py-20">
+      <div ref={sectionRef} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-xs text-gray-500">
+        <nav
+          aria-label="Breadcrumb"
+          data-reveal
+          className="mb-4 flex items-center gap-2 text-xs text-gray-500"
+        >
           <Link to="/" className="hover:text-brand-primary transition-colors motion-reduce:transition-none">
             Beranda
           </Link>
@@ -102,7 +109,7 @@ function Gallery() {
         </nav>
 
         {/* Uniform Header */}
-        <div className="mb-10 max-w-3xl">
+        <div data-reveal className="mb-10 max-w-3xl">
           <span className="text-xs font-semibold uppercase tracking-wider text-brand-primary">
             {sections.gallery.eyebrow}
           </span>
@@ -260,7 +267,7 @@ function Gallery() {
           </div>
         </div>
       )}
-    </main>
+    </PageMain>
   );
 }
 

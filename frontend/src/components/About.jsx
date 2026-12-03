@@ -4,16 +4,22 @@ import { useSiteContent } from "../lib/siteContent";
 import { safeHttpsUrl, safeImageUrl } from "../lib/siteContentUtils";
 import ScrollWordReveal from "./ScrollWordReveal";
 import VisionMission from "./VisionMission";
+import useScrollReveal from "../lib/useScrollReveal";
 
 const About = () => {
   const { about, sections, site } = useSiteContent();
+  const sectionRef = useScrollReveal();
   const profileUrl = safeHttpsUrl(about.profileUrl);
 
   return (
     <>
-    <section className="py-12 md:py-20 bg-white border-b border-gray-200 scroll-mt-18" id="about">
+    <section
+      ref={sectionRef}
+      className="py-12 md:py-20 bg-white border-b border-gray-200 scroll-mt-18"
+      id="about"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mb-12">
+        <div data-reveal className="max-w-3xl mb-12">
           <span className="text-xs font-semibold tracking-wider text-brand-primary uppercase">
             {sections.about.eyebrow}
           </span>
@@ -27,7 +33,7 @@ const About = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Logo Column */}
-          <div className="lg:col-span-4 flex justify-center">
+          <div data-reveal className="lg:col-span-4 flex justify-center">
             <div className="w-full max-w-sm p-8 bg-white border border-gray-200 rounded-lg shadow-sm flex items-center justify-center">
               <img
                 src={safeImageUrl(site.logoUrl, podorukun)}
@@ -40,7 +46,7 @@ const About = () => {
           </div>
 
           {/* Copy Column */}
-          <div className="lg:col-span-8 min-w-0 space-y-4 break-words text-base text-gray-600 leading-relaxed">
+          <div data-reveal className="lg:col-span-8 min-w-0 space-y-4 break-words text-base text-gray-600 leading-relaxed">
             {Array.isArray(about.paragraphs) &&
               about.paragraphs.map((para, index) => (
                 <p

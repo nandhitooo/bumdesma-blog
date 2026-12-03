@@ -1,9 +1,11 @@
 import { useSiteContent } from "../lib/siteContent";
 import Reveal from "./Reveal";
 import ScrollWordReveal from "./ScrollWordReveal";
+import useScrollReveal from "../lib/useScrollReveal";
 
 const VisionMission = () => {
   const { visionMission } = useSiteContent();
+  const sectionRef = useScrollReveal();
   const vision =
     typeof visionMission.vision === "string" ? visionMission.vision.trim() : "";
   const missions = Array.isArray(visionMission.missions)
@@ -17,10 +19,11 @@ const VisionMission = () => {
   return (
     <section
       id="vision-mission"
+      ref={sectionRef}
       className="scroll-mt-18 border-b border-gray-200 bg-white py-12 md:py-20"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-8 max-w-3xl">
+        <div data-reveal className="mb-8 max-w-3xl">
           <span className="text-xs font-semibold tracking-wider text-brand-primary uppercase">
             {visionMission.eyebrow}
           </span>

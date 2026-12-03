@@ -6,6 +6,7 @@ import MotionCard from "./MotionCard";
 import ScrollWordReveal from "./ScrollWordReveal";
 import { apiUrl } from "../lib/apiUrl";
 import { useSiteContent } from "../lib/siteContent";
+import useScrollReveal from "../lib/useScrollReveal";
 import kegiatan1 from "../assets/kegiatan/kegiatan1.jpg";
 import kegiatan2 from "../assets/kegiatan/kegiatan2.jpg";
 import kegiatan3 from "../assets/kegiatan/kegiatan3.jpg";
@@ -37,6 +38,7 @@ const staticItems = [
 
 const Activity = () => {
   const { sections } = useSiteContent();
+  const sectionRef = useScrollReveal();
   const [currentPage, setCurrentPage] = useState(1);
   const [articles, setArticles] = useState(null);
   const [gallery, setGallery] = useState([]);
@@ -116,10 +118,14 @@ const Activity = () => {
     : fallbackItems.slice(startIndex, startIndex + itemsPerPage);
 
   return (
-    <section className="py-12 md:py-20 bg-gray-50 border-b border-gray-200 scroll-mt-18" id="activity">
+    <section
+      ref={sectionRef}
+      className="py-12 md:py-20 bg-gray-50 border-b border-gray-200 scroll-mt-18"
+      id="activity"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 pb-4 border-b border-gray-200 gap-4">
-          <div>
+          <div data-reveal>
             <span className="text-xs font-semibold tracking-wider text-brand-primary uppercase">
               {sections.activity.eyebrow}
             </span>

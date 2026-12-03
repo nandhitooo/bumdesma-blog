@@ -2,7 +2,9 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import MotionCard from "../components/MotionCard";
+import PageMain from "../components/PageMain";
 import ScrollWordReveal from "../components/ScrollWordReveal";
+import useScrollReveal from "../lib/useScrollReveal";
 
 const features = [
   {
@@ -56,6 +58,11 @@ const steps = [
 ];
 
 function CmsLanding() {
+  const heroRef = useScrollReveal();
+  const featuresRef = useScrollReveal();
+  const stepsRef = useScrollReveal();
+  const ctaRef = useScrollReveal();
+
   useEffect(() => {
     document.title = "Modul CMS | BUMDESMA Podo Rukun LKD";
     return () => {
@@ -64,11 +71,14 @@ function CmsLanding() {
   }, []);
 
   return (
-    <main id="main-content" tabIndex={-1}>
+    <PageMain>
       {/* Hero */}
-      <section className="bg-white py-12 md:py-20 border-b border-gray-200">
+      <section
+        ref={heroRef}
+        className="bg-white py-12 md:py-20 border-b border-gray-200"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl">
+          <div data-reveal className="max-w-3xl">
             <span className="inline-block text-xs font-semibold tracking-wider text-brand-primary uppercase mb-3">
               Modul CMS
             </span>
@@ -106,9 +116,12 @@ function CmsLanding() {
       </section>
 
       {/* Fitur */}
-      <section className="bg-gray-50 py-12 md:py-20 border-b border-gray-200">
+      <section
+        ref={featuresRef}
+        className="bg-gray-50 py-12 md:py-20 border-b border-gray-200"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mb-12">
+          <div data-reveal className="max-w-3xl mb-12">
             <span className="text-xs font-semibold tracking-wider text-brand-primary uppercase">
               Fitur Utama
             </span>
@@ -148,9 +161,12 @@ function CmsLanding() {
       </section>
 
       {/* Cara kerja */}
-      <section className="bg-white py-12 md:py-20 border-b border-gray-200">
+      <section
+        ref={stepsRef}
+        className="bg-white py-12 md:py-20 border-b border-gray-200"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mb-12">
+          <div data-reveal className="max-w-3xl mb-12">
             <span className="text-xs font-semibold tracking-wider text-brand-primary uppercase">
               Cara Kerja
             </span>
@@ -186,10 +202,10 @@ function CmsLanding() {
       </section>
 
       {/* Ajakan */}
-      <section className="bg-brand-primary py-12 md:py-16">
+      <section ref={ctaRef} className="bg-brand-primary py-12 md:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
-            <div className="max-w-2xl">
+            <div data-reveal className="max-w-2xl">
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-3">
                 <ScrollWordReveal>Siap Mengelola Konten Desa?</ScrollWordReveal>
               </h2>
@@ -210,7 +226,7 @@ function CmsLanding() {
           </div>
         </div>
       </section>
-    </main>
+    </PageMain>
   );
 }
 

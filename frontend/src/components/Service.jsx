@@ -4,15 +4,21 @@ import { useSiteContent } from "../lib/siteContent";
 import { isValidIcon } from "../lib/siteContentUtils";
 import MotionCard from "./MotionCard";
 import ScrollWordReveal from "./ScrollWordReveal";
+import useScrollReveal from "../lib/useScrollReveal";
 
 const Service = () => {
   const { services, sections } = useSiteContent();
   const items = Array.isArray(services?.items) ? services.items : [];
+  const sectionRef = useScrollReveal();
 
   return (
-    <section className="py-12 md:py-20 bg-white border-b border-gray-200 scroll-mt-18" id="services">
+    <section
+      ref={sectionRef}
+      className="py-12 md:py-20 bg-white border-b border-gray-200 scroll-mt-18"
+      id="services"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mb-12">
+        <div data-reveal className="max-w-3xl mb-12">
           <span className="text-xs font-semibold tracking-wider text-brand-primary uppercase">
             {sections.services.eyebrow}
           </span>
@@ -55,7 +61,7 @@ const Service = () => {
           })}
         </div>
 
-        <div className="mt-10">
+        <div data-reveal className="mt-10">
           <Link
             to="/layanan"
             className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-brand-primary transition-colors motion-reduce:transition-none hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"

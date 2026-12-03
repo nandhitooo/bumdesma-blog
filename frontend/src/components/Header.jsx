@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { motion, useReducedMotion } from "motion/react";
 import LenisContext from "./LenisContext";
 import podoRukun from "../assets/podo-rukun.png";
 import bumdesmaNganjuk from "../assets/bumdesma-nganjuk.png";
@@ -258,10 +259,13 @@ function MobileNavigation({ active, onNavClick, items }) {
   );
 }
 
+const MotionHeader = motion.header;
+
 export default function Header() {
   const [scrollActive, setScrollActive] = useState("home");
   const location = useLocation();
   const lenis = useContext(LenisContext);
+  const reduceMotion = useReducedMotion();
   const { site } = useSiteContent();
   const navItems = buildNavItems(site.nav);
   const primaryItems = navItems.filter((item) => item.group === "primary");
@@ -367,7 +371,12 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-200 bg-white pt-[env(safe-area-inset-top)]">
+    <MotionHeader
+      className="sticky top-0 z-50 border-b border-gray-200 bg-white pt-[env(safe-area-inset-top)]"
+      initial={reduceMotion ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: reduceMotion ? 0 : 0.35, ease: "easeOut" }}
+    >
       {/* Tautan lewat navigasi: hanya tampil saat menerima fokus keyboard,
           sehingga pengguna keyboard bisa langsung ke isi halaman. */}
       <a
@@ -440,6 +449,6 @@ export default function Header() {
           items={navItems}
         />
       </div>
-    </header>
+    </MotionHeader>
   );
 }

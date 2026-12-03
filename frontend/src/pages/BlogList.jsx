@@ -3,6 +3,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import ArticleImage from "../components/ArticleImage";
 import ScrollWordReveal from "../components/ScrollWordReveal";
 import MotionCard from "../components/MotionCard";
+import PageMain from "../components/PageMain";
+import useScrollReveal from "../lib/useScrollReveal";
 import { formatDate } from "../lib/date";
 import { apiUrl } from "../lib/apiUrl";
 import { useSiteContent } from "../lib/siteContent";
@@ -10,6 +12,7 @@ import { usePageTitle } from "../lib/usePageTitle";
 
 function BlogList() {
   const { sections } = useSiteContent();
+  const sectionRef = useScrollReveal();
   usePageTitle({
     title: "Blog",
     description: sections.blog.description,
@@ -113,10 +116,14 @@ function BlogList() {
   const gridArticles = showFeatured ? articles.slice(1) : articles;
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-dvh bg-gray-50 py-12 md:py-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <PageMain className="min-h-dvh bg-gray-50 py-12 md:py-20">
+      <div ref={sectionRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-xs text-gray-500">
+        <nav
+          aria-label="Breadcrumb"
+          data-reveal
+          className="mb-4 flex items-center gap-2 text-xs text-gray-500"
+        >
           <Link to="/" className="hover:text-brand-primary transition-colors motion-reduce:transition-none">
             Beranda
           </Link>
@@ -125,7 +132,7 @@ function BlogList() {
         </nav>
 
         {/* Uniform Page Header */}
-        <div className="mb-10 max-w-3xl">
+        <div data-reveal className="mb-10 max-w-3xl">
           <span className="text-xs font-semibold tracking-wider text-brand-primary uppercase">
             {sections.blog.eyebrow}
           </span>
@@ -138,7 +145,10 @@ function BlogList() {
         </div>
 
         {/* Filter and Search Bar */}
-        <div className="bg-white border border-gray-200 rounded-lg p-4 sm:p-5 mb-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div
+          data-reveal
+          className="bg-white border border-gray-200 rounded-lg p-4 sm:p-5 mb-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4"
+        >
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 overflow-x-auto pb-1 md:pb-0" aria-label="Filter kategori">
             <button
               type="button"
@@ -344,7 +354,7 @@ function BlogList() {
           </nav>
         )}
       </div>
-    </main>
+    </PageMain>
   );
 }
 

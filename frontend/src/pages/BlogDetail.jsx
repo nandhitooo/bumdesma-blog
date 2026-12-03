@@ -6,9 +6,12 @@ import RelatedArticles from "../components/RelatedArticles";
 import { apiUrl } from "../lib/apiUrl";
 import { usePageTitle } from "../lib/usePageTitle";
 import ScrollWordReveal from "../components/ScrollWordReveal";
+import PageMain from "../components/PageMain";
+import useScrollReveal from "../lib/useScrollReveal";
 
 function BlogDetail() {
   const { slug } = useParams();
+  const sectionRef = useScrollReveal();
   const [result, setResult] = useState(null);
   const loading = result?.slug !== slug;
   const article = result?.slug === slug ? result.article : null;
@@ -75,10 +78,14 @@ function BlogDetail() {
   }, [article?.slug]);
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-dvh bg-white py-12 md:py-20">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+    <PageMain className="min-h-dvh bg-white py-12 md:py-20">
+      <div ref={sectionRef} className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+        <nav
+          aria-label="Breadcrumb"
+          data-reveal
+          className="mb-6 flex flex-wrap items-center gap-2 text-xs text-gray-500"
+        >
           <Link to="/" className="hover:text-brand-primary transition-colors motion-reduce:transition-none">
             Beranda
           </Link>
@@ -145,7 +152,7 @@ function BlogDetail() {
           </div>
         )}
       </div>
-    </main>
+    </PageMain>
   );
 }
 

@@ -5,10 +5,13 @@ import { safeWaLink } from "../lib/siteContentUtils";
 import { apiUrl } from "../lib/apiUrl";
 import { usePageTitle } from "../lib/usePageTitle";
 import MotionCard from "../components/MotionCard";
+import PageMain from "../components/PageMain";
 import ScrollWordReveal from "../components/ScrollWordReveal";
+import useScrollReveal from "../lib/useScrollReveal";
 
 function ServiceDetail() {
   const { slug } = useParams();
+  const sectionRef = useScrollReveal();
   const { contact, sections } = useSiteContent();
   const [result, setResult] = useState(null);
   const loading = result?.slug !== slug;
@@ -58,10 +61,14 @@ function ServiceDetail() {
   const steps = Array.isArray(service?.steps) ? service.steps : [];
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-dvh bg-white py-12 md:py-20">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+    <PageMain className="min-h-dvh bg-white py-12 md:py-20">
+      <div ref={sectionRef} className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+        <nav
+          aria-label="Breadcrumb"
+          data-reveal
+          className="mb-6 flex flex-wrap items-center gap-2 text-xs text-gray-500"
+        >
           <Link to="/" className="hover:text-brand-primary transition-colors motion-reduce:transition-none">
             Beranda
           </Link>
@@ -79,7 +86,7 @@ function ServiceDetail() {
           )}
         </nav>
 
-        <div className="mb-6">
+        <div data-reveal className="mb-6">
           <Link
             to="/layanan"
             className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-brand-primary transition-colors motion-reduce:transition-none hover:text-brand-dark"
@@ -203,7 +210,7 @@ function ServiceDetail() {
           </div>
         )}
       </div>
-    </main>
+    </PageMain>
   );
 }
 

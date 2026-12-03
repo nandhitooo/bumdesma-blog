@@ -4,8 +4,10 @@ import "@fortawesome/fontawesome-free/css/all.min.css";
 import ArticleImage from "./ArticleImage";
 import LenisContext from "./LenisContext";
 import MotionCard from "./MotionCard";
+import Reveal from "./Reveal";
 import ScrollWordReveal from "./ScrollWordReveal";
 import { useSiteContent } from "../lib/siteContent";
+import useScrollReveal from "../lib/useScrollReveal";
 import { isValidIcon, safeImageUrl } from "../lib/siteContentUtils";
 import { usePageTitle } from "../lib/usePageTitle";
 import { useJsonLd } from "../lib/useJsonLd";
@@ -48,6 +50,7 @@ const defaultHighlights = [
 const Home = () => {
   const { contact, hero, sections, site } = useSiteContent();
   const lenis = useContext(LenisContext);
+  const newsSectionRef = useScrollReveal();
   // Deskripsi beranda memakai ringkasan hero, URL kanonik menunjuk akar situs.
   usePageTitle({ description: hero.description, path: "/" });
   // JSON-LD Organization menjelaskan lembaga ke mesin pencari: nama resmi,
@@ -120,16 +123,18 @@ const Home = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Left: Headline & Single CTA */}
             <div className="lg:col-span-7">
-              <span className="inline-block text-xs font-semibold tracking-wider text-brand-primary uppercase mb-3">
-                {hero.subtitle}
-              </span>
-              <h1 className="text-3xl md:text-5xl font-bold tracking-tight text-gray-900 leading-tight mb-5 break-words">
-                <ScrollWordReveal>{hero.title}</ScrollWordReveal>
-              </h1>
-              <p className="text-base sm:text-lg text-gray-600 leading-relaxed mb-8 max-w-2xl">
-                {hero.description}
-              </p>
-              <div>
+              <Reveal>
+                <span className="inline-block text-xs font-semibold tracking-wider text-brand-primary uppercase mb-3">
+                  {hero.subtitle}
+                </span>
+                <h1 className="text-3xl md:text-5xl font-bold tracking-tight text-gray-900 leading-tight mb-5 break-words">
+                  <ScrollWordReveal>{hero.title}</ScrollWordReveal>
+                </h1>
+                <p className="text-base sm:text-lg text-gray-600 leading-relaxed mb-8 max-w-2xl">
+                  {hero.description}
+                </p>
+              </Reveal>
+              <Reveal delay={0.08}>
                 <a
                   href="#berita-terbaru"
                   onClick={handleNewsCta}
@@ -138,20 +143,22 @@ const Home = () => {
                   <span>{hero.buttonLabel}</span>
                   <i className="fa-solid fa-arrow-down text-xs" aria-hidden="true"></i>
                 </a>
-              </div>
+              </Reveal>
             </div>
 
             {/* Right: Featured Visual / Photo */}
             <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-lg border border-gray-200 shadow-sm bg-gray-100 aspect-[16/10]">
-                <img
-                  src={safeImageUrl(hero.imageUrl, kegiatan8)}
-                  alt={`Kegiatan ${hero.subtitle}`}
-                  className="w-full h-full object-cover"
-                  loading="eager"
-                  decoding="async"
-                />
-              </div>
+              <Reveal delay={0.15}>
+                <div className="overflow-hidden rounded-lg border border-gray-200 shadow-sm bg-gray-100 aspect-[16/10]">
+                  <img
+                    src={safeImageUrl(hero.imageUrl, kegiatan8)}
+                    alt={`Kegiatan ${hero.subtitle}`}
+                    className="w-full h-full object-cover"
+                    loading="eager"
+                    decoding="async"
+                  />
+                </div>
+              </Reveal>
             </div>
           </div>
         </div>
@@ -190,10 +197,14 @@ const Home = () => {
       )}
 
       {/* Section berita terbaru */}
-      <section id="berita-terbaru" className="bg-white py-12 md:py-20 border-b border-gray-200 scroll-mt-18">
+      <section
+        id="berita-terbaru"
+        ref={newsSectionRef}
+        className="bg-white py-12 md:py-20 border-b border-gray-200 scroll-mt-18"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 pb-4 border-b border-gray-200 gap-4">
-            <div>
+            <div data-reveal>
               <span className="text-xs font-semibold tracking-wider text-brand-primary uppercase">
                 {sections.home.newsEyebrow}
               </span>

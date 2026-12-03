@@ -5,6 +5,7 @@ import { useSiteContent } from "../lib/siteContent";
 import { safeWaLink, safeMailto, safeHttpsUrl } from "../lib/siteContentUtils";
 import MotionCard from "./MotionCard";
 import ScrollWordReveal from "./ScrollWordReveal";
+import useScrollReveal from "../lib/useScrollReveal";
 
 const EMPTY_FORM = { name: "", email: "", phone: "", message: "", website: "" };
 
@@ -14,6 +15,7 @@ const FIELD_CLASS =
 const Contact = () => {
   const { contact, sections } = useSiteContent();
   const labels = sections.contact;
+  const sectionRef = useScrollReveal();
   const [form, setForm] = useState(EMPTY_FORM);
   // idle saat belum dikirim, sending selama menunggu server, lalu success/error
   // untuk menentukan pesan mana yang tampil di bawah formulir.
@@ -78,9 +80,13 @@ const Contact = () => {
   ];
 
   return (
-    <section className="py-12 md:py-20 bg-white border-b border-gray-200 scroll-mt-18" id="contact">
+    <section
+      ref={sectionRef}
+      className="py-12 md:py-20 bg-white border-b border-gray-200 scroll-mt-18"
+      id="contact"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mb-12">
+        <div data-reveal className="max-w-3xl mb-12">
           <span className="text-xs font-semibold tracking-wider text-brand-primary uppercase">
             {labels.eyebrow}
           </span>
@@ -152,6 +158,7 @@ const Contact = () => {
         {/* Formulir pesan: satu-satunya jalur tulis publik di halaman ini. */}
         <form
           onSubmit={submit}
+          data-reveal
           className="mt-10 rounded-lg border border-gray-200 bg-gray-50 p-5 sm:p-7"
           noValidate
         >

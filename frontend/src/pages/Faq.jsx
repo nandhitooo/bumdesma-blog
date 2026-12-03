@@ -5,10 +5,13 @@ import { useSiteContent } from "../lib/siteContent";
 import { usePageTitle } from "../lib/usePageTitle";
 import { useJsonLd } from "../lib/useJsonLd";
 import MotionCard from "../components/MotionCard";
+import PageMain from "../components/PageMain";
 import ScrollWordReveal from "../components/ScrollWordReveal";
+import useScrollReveal from "../lib/useScrollReveal";
 
 function Faq() {
   const { sections } = useSiteContent();
+  const sectionRef = useScrollReveal();
   usePageTitle({
     title: "FAQ",
     description: sections.faq.description,
@@ -68,10 +71,14 @@ function Faq() {
   };
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-dvh bg-gray-50 py-12 md:py-20">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+    <PageMain className="min-h-dvh bg-gray-50 py-12 md:py-20">
+      <div ref={sectionRef} className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-xs text-gray-500">
+        <nav
+          aria-label="Breadcrumb"
+          data-reveal
+          className="mb-4 flex items-center gap-2 text-xs text-gray-500"
+        >
           <Link to="/" className="hover:text-brand-primary transition-colors motion-reduce:transition-none">
             Beranda
           </Link>
@@ -80,7 +87,7 @@ function Faq() {
         </nav>
 
         {/* Uniform Header */}
-        <div className="mb-10">
+        <div data-reveal className="mb-10">
           <span className="text-xs font-semibold uppercase tracking-wider text-brand-primary">
             {sections.faq.eyebrow}
           </span>
@@ -163,7 +170,7 @@ function Faq() {
           </div>
         )}
       </div>
-    </main>
+    </PageMain>
   );
 }
 
