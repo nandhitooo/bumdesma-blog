@@ -14,10 +14,10 @@ function Reveal({ delay = 0, className = "", children }) {
   return (
     <MotionDiv
       className={className}
-      initial={reduceMotion ? false : { opacity: 0, y: 28 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
       whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1], delay }}
+      transition={{ duration: 0.55, ease: [0.32, 0.72, 0, 1], delay }}
     >
       {children}
     </MotionDiv>
@@ -101,73 +101,63 @@ const About = () => {
     {(vision || missions.length > 0) && (
       <section
         id="vision-mission"
-        className="scroll-mt-18 border-b border-black/5 bg-[#f6f7f5] py-24 md:py-32"
+        className="scroll-mt-18 border-b border-gray-200 bg-white py-12 md:py-20"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
-            {/* Kolom kiri: arahan lembaga dan pernyataan visi */}
-            <div className="min-w-0 lg:col-span-5">
-              <span className="inline-flex items-center rounded-full bg-white/80 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.24em] text-brand-dark ring-1 ring-black/5">
-                {visionMission.eyebrow}
-              </span>
-              <h2 className="mt-6 text-[clamp(1.75rem,3vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-gray-900">
-                <ScrollWordReveal>{visionMission.title}</ScrollWordReveal>
-              </h2>
+          <div className="mb-8 max-w-3xl">
+            <span className="text-xs font-semibold tracking-wider text-brand-primary uppercase">
+              {visionMission.eyebrow}
+            </span>
+            <h2 className="mt-1 break-words text-2xl font-bold tracking-tight text-gray-900 md:text-4xl">
+              <ScrollWordReveal>{visionMission.title}</ScrollWordReveal>
+            </h2>
+          </div>
 
-              {vision && (
-                <Reveal className="mt-10 md:mt-12">
-                  {/* Double-bezel: pelat luar tipis, pelat dalam yang menyala */}
-                  <div className="rounded-[2rem] bg-black/[0.035] p-1.5 ring-1 ring-black/5">
-                    <div className="rounded-[calc(2rem-0.375rem)] bg-white p-7 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_24px_60px_-32px_rgba(15,23,42,0.35)] sm:p-9">
-                      <div className="flex items-center gap-3">
-                        <span
-                          className="h-px w-7 bg-brand-primary/50"
-                          aria-hidden="true"
-                        ></span>
-                        <h3 className="text-[10px] font-semibold uppercase tracking-[0.24em] text-brand-primary">
-                          {visionMission.visionLabel}
-                        </h3>
-                      </div>
-                      <p className="mt-6 break-words text-[clamp(1.125rem,1.5vw,1.375rem)] font-medium leading-[1.55] tracking-[-0.01em] text-gray-900">
-                        {vision}
-                      </p>
-                    </div>
-                  </div>
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
+            {vision && (
+              <div
+                className={`min-w-0 ${missions.length > 0 ? "lg:col-span-5" : "lg:col-span-12"}`}
+              >
+                <Reveal>
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-brand-primary">
+                    {visionMission.visionLabel}
+                  </h3>
+                  <p className="max-w-3xl break-words text-xl font-medium leading-snug tracking-tight text-gray-900 sm:text-2xl">
+                    {vision}
+                  </p>
                 </Reveal>
-              )}
-            </div>
+              </div>
+            )}
 
-            {/* Kolom kanan: misi sebagai daftar bernomor, bukan kartu kembar */}
             {missions.length > 0 && (
-              <div className="min-w-0 lg:col-span-7">
-                <Reveal delay={0.08}>
-                  <div className="rounded-[2rem] bg-black/[0.035] p-1.5 ring-1 ring-black/5">
-                    <div className="overflow-hidden rounded-[calc(2rem-0.375rem)] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_24px_60px_-32px_rgba(15,23,42,0.35)]">
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-black/5 px-6 py-6 sm:px-9 sm:py-7">
-                        <h3 className="text-[10px] font-semibold uppercase tracking-[0.24em] text-brand-primary">
-                          {visionMission.missionLabel}
-                        </h3>
-                        <span className="text-[11px] font-medium uppercase tracking-[0.18em] tabular-nums text-gray-400">
-                          {String(missions.length).padStart(2, "0")} butir
+              <div
+                className={`min-w-0 ${vision ? "lg:col-span-7" : "lg:col-span-12"}`}
+              >
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-gray-200 pb-3">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-brand-primary">
+                    {visionMission.missionLabel}
+                  </h3>
+                  <span className="text-xs font-medium tabular-nums text-gray-500">
+                    {String(missions.length).padStart(2, "0")} butir
+                  </span>
+                </div>
+                <ol className="divide-y divide-gray-200">
+                  {missions.map((mission, index) => (
+                    <li key={index}>
+                      <Reveal
+                        delay={index * 0.05}
+                        className="flex min-w-0 gap-4 py-3"
+                      >
+                        <span className="mt-0.5 shrink-0 text-xs font-semibold tabular-nums text-brand-primary">
+                          {String(index + 1).padStart(2, "0")}
                         </span>
-                      </div>
-                      <ol className="divide-y divide-black/5">
-                        {missions.map((mission, index) => (
-                          <li key={index}>
-                            <div className="group flex min-w-0 gap-5 px-6 py-6 transition-colors duration-[600ms] ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-brand-light/60 sm:gap-7 sm:px-9 sm:py-7">
-                              <span className="mt-0.5 shrink-0 text-[11px] font-semibold leading-6 tracking-[0.18em] tabular-nums text-gray-400 transition-colors duration-[600ms] ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:text-brand-primary">
-                                {String(index + 1).padStart(2, "0")}
-                              </span>
-                              <p className="min-w-0 break-words text-sm leading-[1.75] text-gray-700 sm:text-base">
-                                {mission}
-                              </p>
-                            </div>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  </div>
-                </Reveal>
+                        <p className="min-w-0 break-words text-sm leading-relaxed text-gray-700 sm:text-base">
+                          {mission}
+                        </p>
+                      </Reveal>
+                    </li>
+                  ))}
+                </ol>
               </div>
             )}
           </div>
