@@ -14,17 +14,48 @@ function ScrollWordReveal({ children }) {
     let disposed = false;
     let media;
 
+    // Kata disembunyikan sekarang, sebelum paint. Kalau menunggu chunk GSAP
+    // selesai dimuat, judul sempat tampil utuh lalu berkedip hilang dan
+    // muncul kembali; di koneksi lambat jeda itu terlihat jelas.
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const words = root.querySelectorAll("[data-word-reveal]");
+    const hideWords = () => {
+      words.forEach((word) => {
+        word.style.opacity = "0";
+      });
+    };
+    const showWords = () => {
+      words.forEach((word) => {
+        word.style.removeProperty("opacity");
+      });
+    };
+
+    if (!prefersReducedMotion) hideWords();
+
+    // Pengguna boleh mengubah setelan gerak saat halaman terbuka; judul yang
+    // sudah disembunyikan ini harus langsung tampil kembali.
+    const reducedMotionQuery = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    );
+    let restoreFrame;
+    const handleReducedMotionChange = (event) => {
+      if (!event.matches) return;
+      // Ditunda satu frame: GSAP mengembalikan nilai awalnya lebih dulu, jadi
+      // pemulihan setelah itu baru benar-benar membuat judul terlihat.
+      restoreFrame = window.requestAnimationFrame(showWords);
+    };
+    reducedMotionQuery.addEventListener("change", handleReducedMotionChange);
+
     loadGsap()
       .then(({ gsap }) => {
         if (disposed) return;
 
         media = gsap.matchMedia();
         media.add("(prefers-reduced-motion: no-preference)", () => {
-          const words = root.querySelectorAll("[data-word-reveal]");
-
-          // Kata disembunyikan lebih dulu. Tanpa ini, judul di bawah lipatan
-          // tampil utuh sampai trigger tercapai lalu melompat hilang sebelum
-          // animasi mulai, sehingga reveal per kata terlihat berkedip.
+          // Posisi awal ditulis lewat GSAP supaya nilainya tercatat dan bisa
+          // dipulihkan saat cleanup. Opacity sudah 0 dari sebelum paint.
           gsap.set(words, { yPercent: 110, opacity: 0 });
           gsap.to(words, {
             yPercent: 0,
@@ -41,12 +72,17 @@ function ScrollWordReveal({ children }) {
         });
       })
       .catch((error) => {
+        // GSAP gagal dimuat: jangan biarkan judul tetap tersembunyi.
+        showWords();
         if (!disposed) console.error("Gagal memuat animasi judul:", error);
       });
 
     return () => {
       disposed = true;
+      window.cancelAnimationFrame(restoreFrame);
+      reducedMotionQuery.removeEventListener("change", handleReducedMotionChange);
       media?.revert();
+      showWords();
     };
   }, [text]);
 

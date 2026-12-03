@@ -19,18 +19,54 @@ function useScrollReveal({
     let disposed = false;
     let context;
 
+    // Hanya elemen yang belum terlihat saat mount yang dianimasikan. Elemen di
+    // layar pertama sudah ditangani transisi mount PageMain; menundanya membuat
+    // header sempat tampil utuh lalu berkedip hilang ketika chunk GSAP selesai
+    // dimuat. Elemen di bawah lipatan disembunyikan sekarang, sebelum paint,
+    // supaya tidak ada kedipan saat pengguna menggulir lebih dulu.
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const targets = Array.from(root.querySelectorAll("[data-reveal]")).filter(
+      (target) => target.getBoundingClientRect().top >= window.innerHeight,
+    );
+
+    if (!prefersReducedMotion) {
+      targets.forEach((target) => {
+        target.style.opacity = "0";
+      });
+    }
+
+    const showTargets = () => {
+      targets.forEach((target) => {
+        target.style.removeProperty("opacity");
+      });
+    };
+
+    if (!targets.length) return undefined;
+
+    // Pengguna boleh mengubah setelan gerak saat halaman terbuka; konten yang
+    // sudah disembunyikan ini harus langsung tampil kembali.
+    const reducedMotionQuery = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    );
+    let restoreFrame;
+    const handleReducedMotionChange = (event) => {
+      if (!event.matches) return;
+      // Ditunda satu frame: GSAP mengembalikan nilai awalnya lebih dulu, jadi
+      // pemulihan setelah itu baru benar-benar membuat section terlihat.
+      restoreFrame = window.requestAnimationFrame(showTargets);
+    };
+    reducedMotionQuery.addEventListener("change", handleReducedMotionChange);
+
     loadGsap()
       .then(({ gsap }) => {
         if (disposed) return;
 
-        const targets = root.querySelectorAll("[data-reveal]");
-        if (!targets.length) return;
-
         context = gsap.context(() => {
           gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
-            // Elemen disembunyikan lebih dulu. Tanpa ini, section di bawah
-            // lipatan tampil utuh sampai trigger tercapai lalu melompat hilang
-            // sebelum animasi mulai, sehingga reveal terlihat berkedip.
+            // Posisi dan opacity awal ditulis ulang lewat GSAP supaya nilai
+            // awalnya tercatat dan bisa dipulihkan saat cleanup.
             gsap.set(targets, { opacity: 0, y: distance });
             gsap.to(targets, {
               opacity: 1,
@@ -44,12 +80,17 @@ function useScrollReveal({
         }, root);
       })
       .catch((error) => {
+        // GSAP gagal dimuat: jangan biarkan konten tetap tersembunyi.
+        showTargets();
         if (!disposed) console.error("Gagal memuat animasi section:", error);
       });
 
     return () => {
       disposed = true;
+      window.cancelAnimationFrame(restoreFrame);
+      reducedMotionQuery.removeEventListener("change", handleReducedMotionChange);
       context?.revert();
+      showTargets();
     };
   }, [duration, stagger, distance, start]);
 
