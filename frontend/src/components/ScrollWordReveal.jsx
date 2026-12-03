@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { loadGsap } from "../lib/gsap";
 
 function ScrollWordReveal({ children }) {
   const rootRef = useRef(null);
@@ -13,12 +14,10 @@ function ScrollWordReveal({ children }) {
     let disposed = false;
     let media;
 
-    Promise.all([import("gsap"), import("gsap/ScrollTrigger")])
-      .then(([gsapModule, scrollTriggerModule]) => {
+    loadGsap()
+      .then(({ gsap }) => {
         if (disposed) return;
 
-        const gsap = gsapModule.gsap;
-        gsap.registerPlugin(scrollTriggerModule.ScrollTrigger);
         media = gsap.matchMedia();
         media.add("(prefers-reduced-motion: no-preference)", () => {
           const words = root.querySelectorAll("[data-word-reveal]");

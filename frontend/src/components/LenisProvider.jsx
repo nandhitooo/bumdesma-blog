@@ -1,19 +1,31 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import LenisContext from "./LenisContext";
 import LenisScrollSync from "./LenisScrollSync";
+import { loadGsap } from "../lib/gsap";
 
 function LenisProvider({ children }) {
+  const { pathname } = useLocation();
   const [lenis, setLenis] = useState();
+  // Panel admin tidak pernah memakai smooth scroll: daftar dan formulir di sana
+  // cukup memakai scroll bawaan browser.
+  const isPublicRoute = !pathname.startsWith("/admin");
 
   useEffect(() => {
+    setLenis(undefined);
+    if (!isPublicRoute) return undefined;
+
     let active = true;
     let instance;
 
-    import("lenis")
-      .then(({ default: Lenis }) => {
+    // gsap dimuat lebih dulu supaya permintaan frame Lenis langsung punya
+    // pemilik. Frame-nya dijalankan oleh LenisScrollSync lewat ticker GSAP,
+    // jadi autoRaf dimatikan agar tidak ada dua loop yang saling menarik.
+    Promise.all([import("lenis"), loadGsap()])
+      .then(([lenisModule]) => {
         if (!active) return;
-        instance = new Lenis({
-          autoRaf: true,
+        instance = new lenisModule.default({
+          autoRaf: false,
           allowNestedScroll: true,
           respectReducedMotion: true,
         });
@@ -29,7 +41,7 @@ function LenisProvider({ children }) {
       active = false;
       instance?.destroy();
     };
-  }, []);
+  }, [isPublicRoute]);
 
   return (
     <LenisContext.Provider value={lenis}>
