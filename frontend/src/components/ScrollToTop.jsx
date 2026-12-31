@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from "react";
+import { useContext, useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
+import LenisContext from "./LenisContext";
 
 // Top of the page content, aligned below the sticky site header. Used for
 // paginated query changes so the article list/heading comes into view instead
@@ -14,6 +15,7 @@ function contentTop() {
 function ScrollToTop() {
   const { pathname, search, hash } = useLocation();
   const navigationType = useNavigationType();
+  const lenis = useContext(LenisContext);
   const previousRef = useRef({ pathname, search });
 
   useLayoutEffect(() => {
@@ -26,10 +28,12 @@ function ScrollToTop() {
     // `/#about` and friends are left to the smooth hash scrolling in Header.
     if (hash) return;
 
-    // "instant" overrides the global `scroll-behavior: smooth` in index.css so
-    // the new page never animates through the old one.
     if (previous.pathname !== pathname) {
-      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      if (lenis) {
+        lenis.scrollTo(0, { immediate: true });
+      } else {
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      }
       return;
     }
 
@@ -38,9 +42,13 @@ function ScrollToTop() {
       new URLSearchParams(previous.search).get("page") !==
       new URLSearchParams(search).get("page");
     if (pageChanged) {
-      window.scrollTo({ top: contentTop(), left: 0, behavior: "instant" });
+      if (lenis) {
+        lenis.scrollTo(contentTop(), { immediate: true });
+      } else {
+        window.scrollTo({ top: contentTop(), left: 0, behavior: "instant" });
+      }
     }
-  }, [pathname, search, hash, navigationType]);
+  }, [lenis, pathname, search, hash, navigationType]);
 
   return null;
 }

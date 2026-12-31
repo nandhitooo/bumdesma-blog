@@ -1,22 +1,28 @@
 import { useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { adminApi } from "./api";
+import { apiUrl } from "../lib/apiUrl";
+import PageHeader from "./components/PageHeader";
+import { useToast } from "./components/Toast";
 
 const CONFIRMATION_WORD = "PULIHKAN";
 
 function AdminBackup() {
   const { user } = useOutletContext();
+  const toast = useToast();
   const fileInputRef = useRef(null);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState("");
 
   const [file, setFile] = useState(null);
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [restoring, setRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState("");
   const [restoreNotice, setRestoreNotice] = useState("");
   const [counts, setCounts] = useState(null);
+  const [revisionsCleared, setRevisionsCleared] = useState(0);
   const [failedFiles, setFailedFiles] = useState([]);
 
   // Pemeriksaan hak akses dilakukan sebelum panggilan API apa pun, mengikuti
@@ -34,7 +40,7 @@ function AdminBackup() {
     setDownloading(true);
     try {
       // Unduhan tidak lewat adminApi: respons berupa berkas, bukan JSON.
-      const response = await fetch("/api/admin/backup/download", {
+      const response = await fetch(apiUrl("/api/admin/backup/download"), {
         credentials: "include",
       });
 
@@ -59,8 +65,10 @@ function AdminBackup() {
       link.remove();
       // Objek URL dilepas setelah unduhan sempat dimulai.
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.show("Backup berhasil diunduh.");
     } catch (requestError) {
       setDownloadError(requestError.message);
+      toast.show(requestError.message, "error");
     } finally {
       setDownloading(false);
     }
@@ -71,6 +79,7 @@ function AdminBackup() {
     setRestoreError("");
     setRestoreNotice("");
     setCounts(null);
+    setRevisionsCleared(0);
     setFailedFiles([]);
 
     if (!file) {
@@ -81,6 +90,12 @@ function AdminBackup() {
       setRestoreError("Isi password Anda untuk melanjutkan pemulihan.");
       return;
     }
+    // Kolom kode hanya muncul bila /api/auth/me melaporkan 2FA aktif, dan
+    // server tetap memverifikasinya sendiri.
+    if (user.totpEnabled && !code.trim()) {
+      setRestoreError("Isi kode verifikasi dari aplikasi authenticator Anda.");
+      return;
+    }
     if (confirmation !== CONFIRMATION_WORD) {
       setRestoreError(`Ketik ${CONFIRMATION_WORD} untuk mengonfirmasi.`);
       return;
@@ -89,6 +104,7 @@ function AdminBackup() {
     const formData = new FormData();
     formData.append("backup", file);
     formData.append("password", password);
+    if (user.totpEnabled) formData.append("code", code.trim());
 
     setRestoring(true);
     try {
@@ -99,12 +115,15 @@ function AdminBackup() {
       });
 
       setRestoreNotice(result.message || "Backup berhasil dipulihkan.");
+      toast.show(result.message || "Backup berhasil dipulihkan.");
       setCounts(result.counts ?? null);
+      setRevisionsCleared(result.revisionsCleared ?? 0);
       setFailedFiles(result.failedFiles ?? []);
 
       // Formulir dikosongkan supaya isi backup tidak terkirim ulang tanpa sengaja.
       setFile(null);
       setPassword("");
+      setCode("");
       setConfirmation("");
       if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (requestError) {
@@ -119,13 +138,11 @@ function AdminBackup() {
 
   return (
     <section className="mx-auto max-w-3xl">
-      <header className="mb-7">
-        <p className="font-bold text-green-700">Pengaturan</p>
-        <h1 className="mt-1 text-3xl font-extrabold text-gray-900">Backup</h1>
-        <p className="mt-2 text-gray-600">
-          Unduh salinan isi situs atau pulihkan dari berkas backup sebelumnya.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Sistem"
+        title="Backup"
+        description="Unduh salinan isi situs atau pulihkan dari berkas backup sebelumnya."
+      />
 
       <div className="mb-7 rounded-3xl bg-white p-5 shadow-sm sm:p-7">
         <h2 className="text-xl font-extrabold text-gray-900">Unduh backup</h2>
@@ -165,6 +182,11 @@ function AdminBackup() {
             snapshot data terbaru di server (tiga snapshot terakhir disimpan).
             Gambar yang sudah ada tidak dihapus.
           </p>
+          <p className="mt-2 text-sm">
+            <strong>Riwayat revisi artikel juga akan dihapus</strong> karena
+            revisi menempel pada artikel yang diganti. Riwayat ini tidak bisa
+            dikembalikan dari backup.
+          </p>
         </div>
 
         {restoreError && (
@@ -190,6 +212,11 @@ function AdminBackup() {
                 <li>{counts.faqs} FAQ</li>
                 <li>{counts.files} gambar</li>
               </ul>
+            )}
+            {revisionsCleared > 0 && (
+              <p className="mt-2 text-sm">
+                Riwayat revisi dihapus: {revisionsCleared}
+              </p>
             )}
             {failedFiles.length > 0 && (
               <p className="mt-2 break-words text-sm text-red-700">
@@ -243,6 +270,31 @@ function AdminBackup() {
               login.
             </p>
           </div>
+
+          {user.totpEnabled && (
+            <div>
+              <label
+                htmlFor="restore-code"
+                className="mb-2 block font-bold text-gray-700"
+              >
+                Kode verifikasi dua langkah
+              </label>
+              <input
+                id="restore-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+                className={inputClass}
+              />
+              <p className="mt-2 text-xs text-gray-500">
+                Akun Anda memakai verifikasi dua langkah. Masukkan kode 6 digit
+                dari aplikasi authenticator.
+              </p>
+            </div>
+          )}
 
           <div>
             <label

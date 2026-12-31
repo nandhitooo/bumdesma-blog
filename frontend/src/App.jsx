@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
+import LenisProvider from "./components/LenisProvider";
 import Header from "./components/Header";
 import ScrollToTop from "./components/ScrollToTop";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -36,6 +37,7 @@ const AdminDocuments = lazy(() => import("./admin/Documents"));
 const AdminTeam = lazy(() => import("./admin/Team"));
 const AdminServiceDetails = lazy(() => import("./admin/ServiceDetails"));
 const AdminFaqs = lazy(() => import("./admin/Faqs"));
+const AdminMessages = lazy(() => import("./admin/Messages"));
 const AdminAuditLog = lazy(() => import("./admin/AuditLog"));
 const AdminTwoFactor = lazy(() => import("./admin/TwoFactor"));
 
@@ -68,15 +70,16 @@ function App() {
 
   return (
     <SiteContentProvider>
-      <ScrollToTop />
-      <ErrorBoundary resetKey={location.pathname}>
-        <Routes>
+      <LenisProvider>
+        <ScrollToTop />
+        <ErrorBoundary resetKey={location.pathname}>
+          <Routes>
           <Route
             path="/"
             element={
               <>
                 <Header />
-                <main>
+                <main id="main-content" tabIndex={-1}>
                   <Home />
                   <About />
                   <Service />
@@ -207,6 +210,7 @@ function App() {
               element={<AdminServiceDetails />}
             />
             <Route path="faqs" element={<AdminFaqs />} />
+            <Route path="messages" element={<AdminMessages />} />
             <Route path="categories" element={<AdminCategories />} />
             <Route path="users" element={<AdminUsers />} />
             <Route path="content" element={<AdminSiteContent />} />
@@ -216,8 +220,9 @@ function App() {
             <Route path="audit" element={<AdminAuditLog />} />
           </Route>
           <Route path="*" element={<NotFound />} />
-        </Routes>
-      </ErrorBoundary>
+          </Routes>
+        </ErrorBoundary>
+      </LenisProvider>
     </SiteContentProvider>
   );
 }

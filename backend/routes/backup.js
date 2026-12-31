@@ -32,7 +32,12 @@ import { pool } from "../db/pool.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { cleanContent } from "../services/articles.js";
 import { logAudit } from "../services/audit.js";
-import { SITE_CONTENT_KEYS, siteContentSchemas } from "../services/siteContent.js";
+import {
+  DEFAULTS,
+  SITE_CONTENT_KEYS,
+  siteContentSchemas,
+} from "../services/siteContent.js";
+import { decryptSecret, toTimeStep, verifyCode } from "../services/totp.js";
 import {
   detectImage,
   extractUploadUrls,
@@ -69,8 +74,8 @@ const SNAPSHOT_TABLES = [
   "faqs",
 ];
 
-const UPLOAD_NAME_PATTERN = /^[0-9a-fA-F-]{1,64}\.(jpg|png|webp)$/;
-const UPLOAD_ENTRY_PATTERN = /^uploads\/([^/]+)$/;
+const UPLOAD_NAME_PATTERN = /^(?:[a-z-]+\/)?[0-9a-fA-F-]{1,64}\.(jpg|png|webp)$/;
+const UPLOAD_ENTRY_PATTERN = /^uploads\/((?:[a-z-]+\/)?[^/]+)$/;
 
 // Limiter dipisah per pengguna, bukan per IP: beberapa pengelola bisa memakai
 // satu IP kantor. requireAuth sudah berjalan sebelum router ini.
@@ -294,20 +299,28 @@ async function readSnapshot() {
   const referenced = new Set();
   for (const article of normalizedArticles) {
     if (article.coverImageUrl && isUploadUrl(article.coverImageUrl)) {
-      referenced.add(path.basename(article.coverImageUrl));
+      referenced.add(article.coverImageUrl.slice("/uploads/".length));
     }
     for (const url of extractUploadUrls(article.contentHtml)) {
-      referenced.add(path.basename(url));
+      referenced.add(url.slice("/uploads/".length));
     }
   }
   for (const item of gallery) {
     if (item.imageUrl && isUploadUrl(item.imageUrl)) {
-      referenced.add(path.basename(item.imageUrl));
+      referenced.add(item.imageUrl.slice("/uploads/".length));
     }
   }
   for (const member of team) {
     if (member.photoUrl && isUploadUrl(member.photoUrl)) {
-      referenced.add(path.basename(member.photoUrl));
+      referenced.add(member.photoUrl.slice("/uploads/".length));
+    }
+  }
+  // Logo situs dan gambar hero juga bisa berasal dari panel unggah, jadi
+  // berkasnya harus ikut ke dalam arsip. Pencarian dilakukan pada JSON utuh
+  // karena nilainya bisa berada di kedalaman mana pun.
+  for (const row of siteRows) {
+    for (const url of extractUploadUrls(JSON.stringify(row.content))) {
+      referenced.add(url.slice("/uploads/".length));
     }
   }
 
@@ -606,7 +619,7 @@ const backupDataSchema = z.object({
   faqs: z.array(backupFaqSchema).max(5000).optional(),
 });
 
-function validateSiteContent(siteContent) {
+export function validateSiteContent(siteContent) {
   const result = {};
   for (const [key, content] of Object.entries(siteContent)) {
     if (!SITE_CONTENT_KEYS.includes(key)) {
@@ -640,8 +653,8 @@ async function readEntryBuffer(zipfile, entry, maxBytes) {
 
 // Membaca isi zip dan menaruh gambar yang lolos validasi di folder staging.
 // Tidak ada satu pun berkas yang ditulis ke uploads/ di sini: seluruh isi harus
-// lolos dulu. Nama entri tidak pernah dipakai sebagai path tujuan; berkas
-// staging selalu memakai basename yang sudah dicocokkan dengan pola nama.
+// lolos dulu. Nama entri hanya dipakai setelah dicocokkan dengan pola path
+// unggahan yang mengizinkan satu folder kategori.
 async function readBackupZip(zipPath, stagingDir) {
   let zipfile;
   try {
@@ -723,6 +736,7 @@ async function readBackupZip(zipPath, stagingDir) {
       }
 
       const stagedPath = path.join(stagingDir, filename);
+      await mkdir(path.dirname(stagedPath), { recursive: true });
       await writeFile(stagedPath, buffer, { flag: "wx" });
       staged.push({ name: filename, path: stagedPath });
       stageNames.add(filename);
@@ -831,6 +845,18 @@ async function replaceData(client, data, adminId) {
     userRows.map((row) => [row.email.toLowerCase(), row.id]),
   );
 
+  // Riwayat revisi ikut hilang bersama artikelnya (ON DELETE CASCADE), jadi
+  // jumlahnya dihitung lebih dulu agar bisa dilaporkan ke admin di respons.
+  // Tabel yang belum ada dianggap kosong, sama seperti tabel opsional lain.
+  let revisionsCleared = 0;
+  const revisionTables = await detectTables(client, ["article_revisions"]);
+  if (revisionTables.has("article_revisions")) {
+    const { rows } = await client.query(
+      "SELECT count(*)::int AS count FROM article_revisions",
+    );
+    revisionsCleared = rows[0]?.count ?? 0;
+  }
+
   await client.query("DELETE FROM articles");
   await client.query("DELETE FROM categories");
   await client.query("DELETE FROM site_content");
@@ -882,6 +908,33 @@ async function replaceData(client, data, adminId) {
        VALUES ($1, $2::jsonb, $3)`,
       [key, JSON.stringify(content), adminId],
     );
+  }
+
+  // Backup dari versi lama menyimpan Visi & Misi di dalam `about` dan
+  // `sections.about`. Bila key `vision-mission` belum ada di berkas, isinya
+  // dirakit dari field lama supaya pemulihan tidak mengembalikannya ke bawaan.
+  if (!Object.hasOwn(data.siteContent, "vision-mission")) {
+    const legacyAbout = data.siteContent.about;
+    if (
+      legacyAbout &&
+      (legacyAbout.vision !== undefined || legacyAbout.missions !== undefined)
+    ) {
+      const defaults = DEFAULTS["vision-mission"];
+      const legacySections = data.siteContent.sections?.about || {};
+      const merged = {
+        eyebrow: legacySections.visionEyebrow ?? defaults.eyebrow,
+        title: legacySections.visionTitle ?? defaults.title,
+        visionLabel: legacySections.visionLabel ?? defaults.visionLabel,
+        missionLabel: legacySections.missionLabel ?? defaults.missionLabel,
+        vision: legacyAbout.vision ?? defaults.vision,
+        missions: legacyAbout.missions ?? defaults.missions,
+      };
+      await client.query(
+        `INSERT INTO site_content (key, content, updated_by)
+         VALUES ($1, $2::jsonb, $3)`,
+        ["vision-mission", JSON.stringify(merged), adminId],
+      );
+    }
   }
 
   // Tabel baru hanya diganti bila kuncinya ADA di backup DAN tabelnya ada.
@@ -966,6 +1019,8 @@ async function replaceData(client, data, adminId) {
       );
     }
   }
+
+  return revisionsCleared;
 }
 
 // Menyalin gambar yang sudah divalidasi dari folder staging ke uploads/.
@@ -981,9 +1036,10 @@ async function writeStagedUploads(files) {
   }
 
   for (const file of files) {
-    const target = path.join(uploadDir, path.basename(file.name));
+    const target = path.join(uploadDir, file.name);
     const temporary = path.join(uploadDir, `.restore-${randomUUID()}.tmp`);
     try {
+      await mkdir(path.dirname(target), { recursive: true });
       await copyFile(file.path, temporary);
       await rename(temporary, target);
     } catch (error) {
@@ -1018,31 +1074,69 @@ router.post(
       // memuat hash). Password salah selalu 400: 401 akan membuat frontend
       // mengira sesi berakhir dan mengalihkan admin ke halaman login.
       const { rows } = await pool.query(
-        "SELECT password_hash FROM users WHERE id = $1",
+        `SELECT password_hash, totp_enabled, totp_secret, totp_last_step
+         FROM users WHERE id = $1`,
         [req.user.id],
       );
+      const user = rows[0];
       const passwordMatches =
-        Boolean(rows[0]) &&
+        Boolean(user) &&
         password.length > 0 &&
-        (await bcrypt.compare(password, rows[0].password_hash));
+        (await bcrypt.compare(password, user.password_hash));
       if (!passwordMatches) {
         return res.status(400).json({ message: "Password salah." });
+      }
+
+      // Bila 2FA aktif, pemulihan juga wajib membuktikan kode authenticator:
+      // satu password yang bocor tidak cukup untuk mengganti seluruh isi situs.
+      // Kode diverifikasi tanpa menulis apa pun sebelum berkas backup dibaca,
+      // supaya kode yang jelas salah ditolak lebih awal. Kode salah tetap 400
+      // (bukan 401) karena 401 akan membuat frontend mengira sesi berakhir.
+      let totpStep = null;
+      if (user.totp_enabled) {
+        const code = typeof req.body?.code === "string" ? req.body.code : "";
+        // Secret yang hilang diperlakukan sebagai kode salah, bukan 500.
+        const verified = user.totp_secret
+          ? await verifyCode(decryptSecret(user.totp_secret), code, {
+              afterStep: toTimeStep(user.totp_last_step),
+            })
+          : { ok: false, step: null };
+        if (!verified.ok) {
+          return res.status(400).json({ message: "Kode verifikasi salah." });
+        }
+        totpStep = verified.step;
       }
 
       stagingDir = await mkdtemp(path.join(os.tmpdir(), "bumdesma-restore-"));
       const backup = await readBackupZip(tempZip, stagingDir);
 
+      // Langkah kode baru diklaim setelah isi zip lolos validasi: berkas yang
+      // ditolak (mis. format salah) tidak boleh menghanguskan kode. Klaim tetap
+      // satu UPDATE atomik supaya satu kode tidak bisa dipakai dua kali.
+      if (totpStep !== null) {
+        const claimed = await pool.query(
+          `UPDATE users SET totp_last_step = $1
+           WHERE id = $2 AND (totp_last_step IS NULL OR totp_last_step < $1)
+           RETURNING id`,
+          [totpStep, req.user.id],
+        );
+        if (!claimed.rowCount) {
+          return res.status(400).json({ message: "Kode verifikasi salah." });
+        }
+      }
+
       // Snapshot dibuat setelah isi backup lolos validasi tetapi sebelum satu
       // pun data diubah.
       await writePreRestoreSnapshot(req.user.id);
 
+      let revisionsCleared = 0;
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
         await client.query("SELECT pg_advisory_xact_lock($1)", [
           RESTORE_LOCK_KEY,
         ]);
-        await replaceData(client, backup.data, req.user.id);
+        revisionsCleared = await replaceData(client, backup.data, req.user.id);
         await client.query("COMMIT");
       } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
@@ -1071,19 +1165,33 @@ router.post(
           `${counts.articles} artikel, ${counts.siteContent} konten situs, ` +
           `${counts.gallery} galeri, ${counts.team} pengurus, ` +
           `${counts.documents} dokumen, ${counts.serviceDetails} layanan, ` +
-          `${counts.faqs} FAQ, ${counts.files} gambar, ${failedFiles.length} gagal.`,
+          `${counts.faqs} FAQ, ${counts.files} gambar, ${failedFiles.length} gagal, ` +
+          `${revisionsCleared} revisi dihapus.`,
       );
 
-      await logAudit(req, "restore", "backup", null, { counts });
+      await logAudit(req, "restore", "backup", null, {
+        counts,
+        revisionsCleared,
+      });
 
       return res.json({
         message: "Backup berhasil dipulihkan.",
         counts,
+        revisionsCleared,
         failedFiles,
       });
     } catch (error) {
       if (error.status === 400) {
         return res.status(400).json({ message: error.message });
+      }
+
+      // 23505 = unique violation, mis. dua kategori atau artikel dengan slug
+      // yang sama di dalam berkas backup. Itu masalah isi berkas, bukan
+      // kegagalan server.
+      if (error.code === "23505") {
+        return res.status(400).json({
+          message: "Backup berisi data duplikat (mis. slug kembar).",
+        });
       }
 
       console.error(

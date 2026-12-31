@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { ZipArchive } from "archiver";
 import dotenv from "dotenv";
 import jwt from "jsonwebtoken";
+import { generate } from "otplib";
 import yauzl from "yauzl";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -110,9 +111,11 @@ async function withBackupZip(entries, run) {
   }
 }
 
-async function restoreBackup(cookie, password, zipPath) {
+async function restoreBackup(cookie, password, zipPath, code) {
   const form = new FormData();
   form.append("password", password);
+  // Kode TOTP hanya wajib bila admin yang memulihkan mengaktifkan 2FA.
+  if (code) form.append("code", code);
   form.append(
     "backup",
     new Blob([await readFile(zipPath)], { type: "application/zip" }),
@@ -227,6 +230,21 @@ describe("Uji keamanan API", { skip: skipWhenApiDown }, () => {
     assert.match(result.data.message, /72/);
   });
 
+  // Byte NUL lolos dari decodeURIComponent dan sebelumnya diteruskan ke Postgres,
+  // yang menolaknya dengan error 22021 sehingga request berakhir 500.
+  it("slug atau kata kunci berisi byte NUL ditolak (400), bukan 500", async () => {
+    for (const pathname of [
+      "/api/articles/%00",
+      "/api/articles/%00/related",
+      "/api/articles?category=%00",
+      "/api/articles?q=a%00b",
+      "/api/service-details/%00",
+    ]) {
+      const result = await request(pathname);
+      assert.equal(result.status, 400, `${pathname} harus 400, bukan 500`);
+    }
+  });
+
   it("ganti password menolak permintaan tanpa sesi (401)", async () => {
     const result = await request("/api/auth/change-password", {
       method: "POST",
@@ -285,6 +303,7 @@ describe("Uji keamanan API dengan kredensial admin", { skip: skipWhenApiDown || 
   let articleId = null;
   let formatArticleId = null;
   let partialArticleId = null;
+  let documentId = null;
 
   // Endpoint admin memakai id numerik, jadi artikel uji dicari lewat daftar.
   async function findArticleIdBySlug(slug) {
@@ -348,6 +367,14 @@ describe("Uji keamanan API dengan kredensial admin", { skip: skipWhenApiDown || 
     const partialId = partialArticleId ?? (await findArticleIdBySlug(PARTIAL_SLUG));
     if (partialId && adminCookie) {
       await request(`/api/admin/articles/${partialId}`, {
+        method: "DELETE",
+        cookie: adminCookie,
+      });
+    }
+
+    // Dokumen uji audit dibersihkan juga bila tesnya gagal di tengah jalan.
+    if (documentId && adminCookie) {
+      await request(`/api/admin/documents/${documentId}`, {
         method: "DELETE",
         cookie: adminCookie,
       });
@@ -803,6 +830,61 @@ describe("Uji keamanan API dengan kredensial admin", { skip: skipWhenApiDown || 
     assert.equal(tooBig.status, 400);
   });
 
+  it("audit dokumen mencatat create, update, dan delete tanpa nilainya", async () => {
+    const created = await request("/api/admin/documents", {
+      method: "POST",
+      cookie: adminCookie,
+      body: {
+        title: "zz-uji-dokumen-audit",
+        year: 2026,
+        description: "Dokumen sementara untuk uji audit.",
+        url: "https://contoh.id/zz-uji-dokumen.pdf",
+      },
+    });
+    assert.equal(created.status, 201, JSON.stringify(created.data));
+    documentId = created.data.document.id;
+
+    const updated = await request(`/api/admin/documents/${documentId}`, {
+      method: "PUT",
+      cookie: adminCookie,
+      body: { title: "zz-uji-dokumen-audit-baru" },
+    });
+    assert.equal(updated.status, 200, JSON.stringify(updated.data));
+
+    const removed = await request(`/api/admin/documents/${documentId}`, {
+      method: "DELETE",
+      cookie: adminCookie,
+    });
+    assert.equal(removed.status, 204);
+    documentId = null;
+
+    const logs = await request("/api/admin/audit-logs?limit=100", {
+      cookie: adminCookie,
+    });
+    assert.equal(logs.status, 200);
+    const entries = logs.data.logs.filter(
+      (log) =>
+        log.entity === "document" &&
+        log.entityId === String(created.data.document.id),
+    );
+    const actions = entries.map((log) => log.action);
+    for (const action of ["create", "update", "delete"]) {
+      assert.ok(
+        actions.includes(action),
+        `audit ${action} dokumen harus tercatat`,
+      );
+    }
+
+    // Detail update hanya memuat nama field yang berubah, tidak nilainya.
+    const updateEntry = entries.find((log) => log.action === "update");
+    assert.deepEqual(updateEntry.detail, { fields: ["title"] });
+    assert.doesNotMatch(
+      JSON.stringify(updateEntry.detail),
+      /zz-uji-dokumen-audit-baru/,
+      "nilai field tidak boleh ikut tercatat",
+    );
+  });
+
   it("tanggapannya tidak di-cache oleh browser", async () => {
     const result = await request("/api/admin/articles", { cookie: adminCookie });
     assert.equal(result.headers.get("cache-control"), "no-store");
@@ -961,6 +1043,177 @@ describe("Uji backup dan pemulihan", { skip: skipWhenApiDown || (ADMIN_EMAIL && 
   });
 });
 
+/* --------------------------------- uji 2FA login dan pemulihan backup ------ */
+
+const epochNow = () => Math.floor(Date.now() / 1000);
+
+// Kode untuk langkah berikutnya (30 detik ke depan) masih diterima otplib dalam
+// toleransi satu langkah, dan langkahnya selalu lebih besar dari langkah yang
+// terakhir dipakai — itulah yang membuatnya lolos anti pakai ulang.
+async function nextStepCode(secret) {
+  return generate({ secret, epoch: epochNow() + 30 });
+}
+
+async function loginWithTotpCode(email, password, code) {
+  return request("/api/auth/login", {
+    method: "POST",
+    body: { email, password, code },
+  });
+}
+
+// Mengaktifkan 2FA pada sesi yang sudah login dan mengembalikan secret-nya.
+async function enableTotp(cookie) {
+  const setup = await request("/api/auth/2fa/setup", {
+    method: "POST",
+    cookie,
+  });
+  assert.equal(setup.status, 200, "mulai pengaturan 2FA harus berhasil");
+
+  // Aktivasi memakai kode langkah saat ini, sehingga pengujian berikutnya bisa
+  // memakai langkah +1 tanpa menunggu jendela 30 detik berganti.
+  const enabled = await request("/api/auth/2fa/enable", {
+    method: "POST",
+    cookie,
+    body: { code: await generate({ secret: setup.data.secret, epoch: epochNow() }) },
+  });
+  assert.equal(enabled.status, 200, "aktivasi 2FA harus berhasil");
+  return setup.data.secret;
+}
+
+// Dua admin sementara dipakai supaya langkah TOTP satu pengujian tidak
+// menghabiskan jatah langkah pengujian berikutnya.
+describe(
+  "Uji 2FA pada login dan pemulihan backup",
+  {
+    skip:
+      skipWhenApiDown ||
+      (ADMIN_EMAIL && ADMIN_PASSWORD ? false : SKIP_WITHOUT_ADMIN),
+  },
+  () => {
+    let adminCookie = "";
+    const tempUserIds = [];
+    let loginAccount = null;
+    let restoreAccount = null;
+
+    async function createTotpAdmin(label) {
+      const password = randomBytes(24).toString("base64url");
+      const created = await request("/api/admin/users", {
+        method: "POST",
+        cookie: adminCookie,
+        body: {
+          name: `Admin Uji 2FA ${label}`,
+          email: `zz-uji-2fa-${randomUUID()}@localhost.test`,
+          password,
+          role: "admin",
+        },
+      });
+      assert.equal(created.status, 201, `gagal membuat admin sementara ${label}`);
+      tempUserIds.push(created.data.user.id);
+
+      const session = await login(created.data.user.email, password);
+      const cookie = sessionCookie(session.response);
+      const secret = await enableTotp(cookie);
+      return { ...created.data.user, password, cookie, secret };
+    }
+
+    before(async () => {
+      const adminLogin = await login(ADMIN_EMAIL, ADMIN_PASSWORD);
+      adminCookie = sessionCookie(adminLogin.response);
+      loginAccount = await createTotpAdmin("login");
+      restoreAccount = await createTotpAdmin("restore");
+    });
+
+    after(async () => {
+      for (const id of tempUserIds) {
+        await request(`/api/admin/users/${id}`, {
+          method: "DELETE",
+          cookie: adminCookie,
+        });
+      }
+    });
+
+    it("kode TOTP yang dipakai ulang untuk login kedua ditolak (401)", async () => {
+      const code = await nextStepCode(loginAccount.secret);
+
+      const first = await loginWithTotpCode(
+        loginAccount.email,
+        loginAccount.password,
+        code,
+      );
+      assert.equal(first.status, 200, "login pertama dengan kode harus berhasil");
+      sessionCookie(first.response);
+
+      const replay = await loginWithTotpCode(
+        loginAccount.email,
+        loginAccount.password,
+        code,
+      );
+      assert.equal(replay.status, 401, "kode yang sama tidak boleh lolos dua kali");
+      assert.equal(replay.data.message, "Kode verifikasi salah.");
+    });
+
+    it("pemulihan tanpa kode dan dengan kode salah ditolak (400)", async () => {
+      // Kode enam digit yang tidak sah pada langkah sekitar sekarang, supaya uji
+      // tidak bergantung pada keberuntungan memilih angka.
+      const validCodes = new Set();
+      for (let offset = -1; offset <= 1; offset += 1) {
+        validCodes.add(
+          await generate({
+            secret: restoreAccount.secret,
+            epoch: epochNow() + offset * 30,
+          }),
+        );
+      }
+      let invalidCode = "000000";
+      for (let value = 0; value < 10; value += 1) {
+        const candidate = String(value).padStart(6, "0");
+        if (!validCodes.has(candidate)) {
+          invalidCode = candidate;
+          break;
+        }
+      }
+
+      await withBackupZip([["data.json", backupData()]], async (zipPath) => {
+        const missing = await restoreBackup(
+          restoreAccount.cookie,
+          restoreAccount.password,
+          zipPath,
+        );
+        assert.equal(missing.status, 400, "kode yang tidak dikirim harus ditolak");
+        assert.equal(missing.data.message, "Kode verifikasi salah.");
+
+        const wrong = await restoreBackup(
+          restoreAccount.cookie,
+          restoreAccount.password,
+          zipPath,
+          invalidCode,
+        );
+        assert.equal(wrong.status, 400, "kode salah harus ditolak");
+        assert.equal(wrong.data.message, "Kode verifikasi salah.");
+      });
+    });
+
+    it("kode benar lolos gerbang 2FA, lalu isi zip yang salah tetap ditolak (400)", async () => {
+      // Pesan yang berbeda dari "Kode verifikasi salah." membuktikan gerbang TOTP
+      // sudah terlewati dan penolakan datang dari isi berkas backup.
+      const code = await nextStepCode(restoreAccount.secret);
+      await withBackupZip(
+        [["data.json", JSON.stringify({ formatVersion: 99 })]],
+        async (zipPath) => {
+          const result = await restoreBackup(
+            restoreAccount.cookie,
+            restoreAccount.password,
+            zipPath,
+            code,
+          );
+          assert.equal(result.status, 400);
+          assert.match(result.data.message, /format backup/i);
+        },
+      );
+    });
+  },
+);
+
 /* --------------------------------------- uji destruktif (opt-in saja) ------ */
 
 const destructiveSkip =
@@ -1073,6 +1326,31 @@ describe(
       // 3. Kembalikan data semula dari backup awal.
       const restored = await restoreBackup(backupCookie, backupPassword, originalPath);
       assert.equal(restored.status, 200, JSON.stringify(restored.data));
+    });
+
+    it("backup dengan dua kategori berslug sama ditolak (400), bukan 500", async () => {
+      // Duplikat baru terdeteksi saat INSERT di dalam transaksi, yaitu setelah
+      // snapshot pra-restore ditulis dan snapshot lama dipangkas. Karena itu uji
+      // ini hanya boleh berjalan sebagai bagian dari suite destruktif.
+      const duplicate = backupData({
+        categories: [
+          { name: "Kategori Ganda A", slug: "zz-uji-ganda" },
+          { name: "Kategori Ganda B", slug: "zz-uji-ganda" },
+        ],
+      });
+
+      await withBackupZip([["data.json", duplicate]], async (zipPath) => {
+        const result = await restoreBackup(
+          backupCookie,
+          backupPassword,
+          zipPath,
+        );
+        assert.equal(result.status, 400, JSON.stringify(result.data));
+        assert.equal(
+          result.data.message,
+          "Backup berisi data duplikat (mis. slug kembar).",
+        );
+      });
     });
   },
 );

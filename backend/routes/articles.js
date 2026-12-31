@@ -14,6 +14,7 @@ import {
   deleteUnreferencedUploads,
   extractUploadUrls,
 } from "../services/uploads.js";
+import { keywordSchema, slugParamSchema } from "../services/slug.js";
 import { logAudit } from "../services/audit.js";
 
 // Dua router dipisah: publik (hanya baca artikel terbit) dan admin (CRUD).
@@ -28,15 +29,26 @@ const idSchema = z.object({ id: z.coerce.number().int().positive() });
 const publicQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(1_000_000).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(9),
-  category: z.string().trim().min(1).max(100).optional(),
-  q: z.string().trim().max(200).optional(),
+  // Byte NUL ("%00") ditolak di sini: Postgres menolaknya dengan error 22021,
+  // dan tanpa penyaringan request seperti itu berakhir 500 alih-alih 400.
+  category: keywordSchema({
+    min: 1,
+    max: 100,
+    message: "Kategori tidak valid.",
+  }).optional(),
+  q: keywordSchema({
+    max: 200,
+    message: "Kata kunci pencarian tidak valid.",
+  }).optional(),
 });
 
 // Daftar artikel admin dibatasi supaya satu request tidak pernah menarik seluruh
 // tabel sekaligus; jumlah default (200) jauh di atas kebutuhan panel dan bentuk
 // responsnya tetap sama.
 const adminListQuerySchema = z.object({
-  status: z.enum(["all", "draft", "published"]).default("all"),
+  // "scheduled" bukan nilai kolom: itu artikel terbit yang jam terbitnya belum
+  // tiba. Diterjemahkan menjadi filter di handler, jadi bentuk respons sama.
+  status: z.enum(["all", "draft", "published", "scheduled"]).default("all"),
   limit: z.coerce.number().int().min(1).max(500).default(200),
 });
 
@@ -70,7 +82,7 @@ const articleFields = {
     .string()
     .trim()
     .max(500)
-    .regex(/^\/uploads\/[0-9a-f-]+\.(?:jpg|png|webp)$/i, "URL gambar tidak valid.")
+    .regex(/^\/uploads\/(?:[a-z-]+\/)?[0-9a-f-]+\.(?:jpg|png|webp)$/i, "URL gambar tidak valid.")
     .nullable()
     .optional(),
   categoryId: z.coerce.number().int().positive().nullable().optional(),
@@ -205,7 +217,7 @@ publicRouter.get(
 // itu sendiri. Artikel dengan kategori yang sama diutamakan; bila jumlahnya
 // kurang dari 3, sisanya dilengkapi artikel terbit terbaru lainnya.
 publicRouter.get("/:slug/related", async (req, res) => {
-  const slug = z.string().trim().min(1).max(220).safeParse(req.params.slug);
+  const slug = slugParamSchema.safeParse(req.params.slug);
   if (!slug.success) {
     return res.status(400).json({ message: "Slug artikel tidak valid." });
   }
@@ -262,7 +274,7 @@ publicRouter.get("/:slug/related", async (req, res) => {
 
 // Detail artikel terbit berdasarkan slug.
 publicRouter.get("/:slug", async (req, res) => {
-  const slug = z.string().trim().min(1).max(220).safeParse(req.params.slug);
+  const slug = slugParamSchema.safeParse(req.params.slug);
   if (!slug.success) {
     return res.status(400).json({ message: "Slug artikel tidak valid." });
   }
@@ -282,6 +294,41 @@ publicRouter.get("/:slug", async (req, res) => {
   return res.json({ article: rows[0] });
 });
 
+// Penghitung dibaca tanpa pelacak pihak ketiga: browser hanya mengirim satu
+// permintaan per kunjungan. Batas per IP menjaga agar satu pembaca tidak bisa
+// menggelembungkan angka dengan me-refresh halaman berkali-kali.
+const viewLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: (req) => `article-view:${ipKeyGenerator(req.ip)}`,
+  message: {
+    message: "Terlalu banyak permintaan. Coba lagi beberapa saat lagi.",
+  },
+});
+
+// Hanya artikel yang sudah benar-benar terbit yang dihitung, sama seperti syarat
+// halaman detailnya bisa dibuka.
+publicRouter.post("/:slug/view", viewLimiter, async (req, res) => {
+  const slug = slugParamSchema.safeParse(req.params.slug);
+  if (!slug.success) {
+    return res.status(400).json({ message: "Slug artikel tidak valid." });
+  }
+
+  const { rows } = await pool.query(
+    `UPDATE articles SET views = views + 1
+     WHERE slug = $1 AND status = 'published' AND published_at <= now()
+     RETURNING views`,
+    [slug.data],
+  );
+  if (!rows[0]) {
+    return res.status(404).json({ message: "Artikel tidak ditemukan." });
+  }
+
+  return res.json({ views: rows[0].views });
+});
+
 /* ----------------------------------------------------------------- admin ---- */
 
 // Router ini dipasang di /api/admin/articles, jadi requireAuth sudah dijalankan
@@ -297,7 +344,11 @@ adminRouter.get(
     const values = [];
     const filters = [];
 
-    if (status !== "all") {
+    if (status === "scheduled") {
+      // Sama seperti daftar publik: status 'published' saja tidak cukup, jam
+      // terbitnya yang menentukan artikel sudah bisa dibaca atau belum.
+      filters.push("a.status = 'published'", "a.published_at > now()");
+    } else if (status !== "all") {
       values.push(status);
       filters.push(`a.status = $${values.length}`);
     }

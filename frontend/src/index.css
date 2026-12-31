@@ -6,11 +6,24 @@
   --color-brand-light: #f0fdf4;
 }
 
+.word-reveal-mask {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+  vertical-align: bottom;
+}
+
+.word-reveal-word {
+  display: inline-block;
+}
+
 @layer base {
   html {
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    overflow-x: clip;
   }
   iframe {
     max-width: 100%;
@@ -19,6 +32,7 @@
     font-family: "Poppins", sans-serif;
     color: #111827;
     background-color: #ffffff;
+    overflow-x: clip;
   }
 }
 
@@ -39,6 +53,29 @@
   max-width: 100%;
 }
 
+/* Panel admin: fokus keyboard selalu terlihat, dan warna tetap solid (tanpa
+   gradient) sesuai token brand hijau di atas. */
+.admin-layout :focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+.admin-layout .admin-skeleton {
+  background-color: #e5e7eb;
+  animation: admin-skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes admin-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -50,34 +87,10 @@
   }
 }
 
-/* Custom Swiper Styles */
-.swiper-pagination-bullet {
-  background: #15803d !important; /* text-green-700 */
-  opacity: 0.3;
-  width: 10px !important;
-  height: 10px !important;
-}
-
-.swiper-pagination-bullet-active {
-  opacity: 1;
-  width: 24px !important;
-  border-radius: 5px !important;
-}
-
-.custom-swiper .swiper-pagination {
-  position: relative !important;
-  bottom: 0 !important;
-  margin-top: 0.75rem;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5rem;
-}
-
 .article-content {
   color: #374151;
   font-size: 1.0625rem;
-  line-height: 1.85;
+  line-height: 1.8;
   overflow-wrap: anywhere;
 }
 
@@ -91,20 +104,28 @@
 .article-content h4 {
   color: #111827;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.3;
   margin-top: 2rem;
 }
 
 .article-content h1 {
-  font-size: 2.25rem;
+  font-size: 2rem;
 }
 
 .article-content h2 {
-  font-size: 1.875rem;
+  font-size: 1.625rem;
 }
 
 .article-content h3 {
-  font-size: 1.5rem;
+  font-size: 1.35rem;
+}
+
+.article-content h4 {
+  font-size: 1.15rem;
+}
+
+.article-content p {
+  line-height: 1.8;
 }
 
 .article-content ul,
@@ -121,28 +142,81 @@
 }
 
 .article-content blockquote {
-  border-left: 4px solid #15803d;
+  border-left: 3px solid #15803d;
+  background-color: #f9fafb;
+  padding: 1rem 1.25rem;
+  border-radius: 0 0.5rem 0.5rem 0;
   color: #4b5563;
-  padding-left: 1rem;
+  font-style: italic;
 }
 
 .article-content a {
   color: #15803d;
   text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 500;
 }
 
-/* Sorotan dari editor memakai <mark style="background-color: ...">. Sanitizer
-   backend hanya mengizinkan warna hex, jadi `color: inherit` yang ditulis
-   Tiptap dibuang; aturan ini menyamakan warna teks sorotan dengan teks di
-   sekitarnya agar tampilan editor dan halaman publik identik. */
+.article-content a:hover {
+  color: #14532d;
+}
+
 .article-content mark {
   background-color: #fef08a;
   color: inherit;
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.25rem;
+}
+
+.article-content code {
+  background-color: #f3f4f6;
+  color: #111827;
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.25rem;
+  font-size: 0.875em;
+  border: 1px solid #e5e7eb;
+}
+
+.article-content pre {
+  background-color: #111827;
+  color: #f3f4f6;
+  padding: 1rem 1.25rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+}
+
+.article-content pre code {
+  background-color: transparent;
+  color: inherit;
+  padding: 0;
+  border: none;
+}
+
+.article-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.9375rem;
+}
+
+.article-content th,
+.article-content td {
+  padding: 0.75rem 1rem;
+  border: 1px solid #e5e7eb;
+  text-align: left;
+}
+
+.article-content th {
+  background-color: #f9fafb;
+  font-weight: 600;
+  color: #111827;
 }
 
 .article-content img {
-  border-radius: 1rem;
+  border-radius: 0.5rem;
   height: auto;
   margin-inline: auto;
   max-width: 100%;
+  border: 1px solid #e5e7eb;
 }

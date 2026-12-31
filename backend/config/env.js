@@ -106,6 +106,15 @@ export function isPlaceholderValue(value) {
   return /GANTI_|CHANGE_?ME|USER:PASSWORD|NAMA_DATABASE/i.test(value);
 }
 
+// Host loopback tidak akan pernah bisa diakses perayap. Bila URL publik situs
+// memakainya di produksi, sitemap.xml dan feed berisi tautan localhost.
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0", "[::1]", "::1"]);
+
+function isLoopbackHost(hostname) {
+  const host = String(hostname ?? "").toLowerCase();
+  return LOOPBACK_HOSTS.has(host) || host.endsWith(".localhost");
+}
+
 function collectEnvProblems() {
   const problems = [];
 
@@ -196,6 +205,30 @@ function collectEnvProblems() {
     }
   }
 
+  // PUBLIC_SITE_URL kosong berarti getter publicSiteUrl memakai origin pertama
+  // CLIENT_ORIGIN, jadi nilai efektifnya tetap diperiksa. Host lokal di produksi
+  // membuat sitemap.xml, feed, dan pratinjau tautan menunjuk localhost yang tidak
+  // bisa diakses perayap maupun pengunjung.
+  if (env.isProduction) {
+    if (!publicSiteUrl) {
+      console.warn(
+        "PUBLIC_SITE_URL belum diisi padahal NODE_ENV=production. URL absolut di sitemap.xml, feed, dan pratinjau tautan akan memakai origin pertama CLIENT_ORIGIN; pastikan origin itu domain asli atau isi PUBLIC_SITE_URL.",
+      );
+    }
+
+    let effectivePublicUrl = null;
+    try {
+      effectivePublicUrl = new URL(publicSiteUrl || clientOrigins[0] || "");
+    } catch {
+      effectivePublicUrl = null;
+    }
+    if (effectivePublicUrl && isLoopbackHost(effectivePublicUrl.hostname)) {
+      problems.push(
+        `URL publik situs masih memakai host lokal (${effectivePublicUrl.hostname}). Isi PUBLIC_SITE_URL dengan domain asli, contoh https://bumdesma.example.id, supaya sitemap.xml tidak mengindeks localhost.`,
+      );
+    }
+  }
+
   // TRUST_PROXY=true mempercayai header X-Forwarded-For dari mana pun, sehingga
   // klien bisa memalsukan IP-nya untuk menghindari rate limiter.
   if (env.isProduction && stringEnv("TRUST_PROXY") === "true") {
@@ -207,7 +240,20 @@ function collectEnvProblems() {
   return problems;
 }
 
+// Tanpa TRUST_PROXY, req.ip adalah IP soket — yaitu reverse proxy-nya, bukan
+// klien. Akibatnya semua klien terlihat sebagai satu IP oleh rate limiter.
+// Keadaan ini tidak boleh menghentikan server (deploy tanpa proxy tetap sah),
+// jadi cukup diperingatkan sekali saat start.
+function warnTrustProxyInProduction() {
+  if (env.isProduction && !stringEnv("TRUST_PROXY")) {
+    console.warn(
+      "TRUST_PROXY belum diisi padahal NODE_ENV=production. Bila server berada di belakang reverse proxy, semua klien akan dianggap satu IP sehingga rate limiter bisa ikut memblokir pengguna lain. Isi TRUST_PROXY dengan jumlah hop (contoh: 1) atau nama subnet tepercaya (contoh: loopback).",
+    );
+  }
+}
+
 export function validateEnv() {
+  warnTrustProxyInProduction();
   const problems = collectEnvProblems();
   if (problems.length > 0) {
     throw new Error(

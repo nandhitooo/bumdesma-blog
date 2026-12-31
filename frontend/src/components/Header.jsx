@@ -1,23 +1,58 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { motion, useReducedMotion } from "motion/react";
+import LenisContext from "./LenisContext";
 import podoRukun from "../assets/podo-rukun.png";
 import bumdesmaNganjuk from "../assets/bumdesma-nganjuk.png";
 import "@fortawesome/fontawesome-free/css/all.min.css";
+import { useSiteContent } from "../lib/siteContent";
+import { safeImageUrl } from "../lib/siteContentUtils";
 
-const NAV_ITEMS = [
-  { id: "home", label: "Beranda", to: "/#home", icon: "house", group: "primary" },
-  { id: "about", label: "Tentang", to: "/#about", icon: "circle-info", group: "primary" },
-  { id: "services", label: "Layanan", to: "/#services", icon: "gear", group: "primary" },
-  { id: "activity", label: "Kegiatan", to: "/#activity", icon: "calendar", group: "primary" },
-  { id: "contact", label: "Kontak", to: "/#contact", icon: "phone", group: "primary" },
-  { id: "blog", label: "Blog", to: "/blog", icon: "newspaper", group: "primary" },
-  { id: "gallery", label: "Galeri", to: "/galeri", icon: "images", group: "more" },
-  { id: "transparency", label: "Transparansi", to: "/transparansi", icon: "file-lines", group: "more" },
-  { id: "team", label: "Pengurus", to: "/pengurus", icon: "people-group", group: "more" },
+// Rute, ikon, dan label cadangan tetap; label final berasal dari konten situs
+// (key `site.nav`). Cadangan dipakai saat label di CMS kosong supaya id mentah
+// seperti "vision-mission" tidak pernah tampil di navigasi.
+const NAV_BASE = [
+  { id: "home", to: "/#home", icon: "house", group: "primary", label: "Beranda" },
+  { id: "about", to: "/#about", icon: "circle-info", group: "primary", label: "Tentang" },
+  {
+    id: "vision-mission",
+    to: "/#vision-mission",
+    icon: "bullseye",
+    group: "primary",
+    label: "Visi & Misi",
+  },
+  { id: "services", to: "/#services", icon: "gear", group: "primary", label: "Layanan" },
+  { id: "activity", to: "/#activity", icon: "calendar", group: "primary", label: "Kegiatan" },
+  { id: "contact", to: "/#contact", icon: "phone", group: "primary", label: "Kontak" },
+  { id: "blog", to: "/blog", icon: "newspaper", group: "more", label: "Blog" },
+  { id: "gallery", to: "/galeri", icon: "images", group: "more", label: "Galeri" },
+  {
+    id: "transparency",
+    to: "/transparansi",
+    icon: "file-lines",
+    group: "more",
+    label: "Transparansi",
+  },
+  { id: "team", to: "/pengurus", icon: "people-group", group: "more", label: "Pengurus" },
+  // Dua id di bawah belum ada di skema `site.nav`, jadi labelnya selalu
+  // memakai cadangan di sini. Label diberi "Semua Layanan" supaya tidak sama
+  // dengan menu utama `services`.
+  {
+    id: "service-list",
+    to: "/layanan",
+    icon: "gear",
+    group: "more",
+    label: "Semua Layanan",
+  },
+  { id: "faq", to: "/faq", icon: "circle-question", group: "more", label: "FAQ" },
 ];
 
-const PRIMARY_ITEMS = NAV_ITEMS.filter((item) => item.group === "primary");
-const MORE_ITEMS = NAV_ITEMS.filter((item) => item.group === "more");
+function buildNavItems(nav = {}) {
+  return NAV_BASE.map((item) => ({
+    ...item,
+    label: nav[item.id] || item.label,
+  }));
+}
 
 function NavItem({ item, active, mobile = false, onClick }) {
   return (
@@ -25,30 +60,38 @@ function NavItem({ item, active, mobile = false, onClick }) {
       to={item.to}
       onClick={onClick}
       aria-current={active ? "location" : undefined}
-      className={`flex min-h-[44px] items-center border-b-2 px-3 text-sm font-medium leading-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 ${
-        mobile ? "w-full gap-3 rounded-sm" : "px-2"
-      } ${
-        active
-          ? "border-brand-primary text-brand-primary"
-          : "border-transparent text-gray-600 hover:text-gray-900"
+      className={`flex min-h-[44px] items-center text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 ${
+        mobile
+          ? `w-full gap-3 rounded-lg px-3.5 py-2.5 ${
+              active
+                ? "bg-brand-light font-semibold text-brand-primary"
+                : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+            }`
+          : `whitespace-nowrap border-b-2 px-3 py-1 ${
+              active
+                ? "border-brand-primary font-semibold text-brand-primary"
+                : "border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-900"
+            }`
       }`}
     >
       {mobile && (
-        <i className={`fa-solid fa-${item.icon} w-5 text-center`} aria-hidden="true"></i>
+        <i
+          className={`fa-solid fa-${item.icon} w-5 text-center text-sm`}
+          aria-hidden="true"
+        ></i>
       )}
       <span>{item.label}</span>
     </Link>
   );
 }
 
-function DesktopMoreMenu({ items, active, onNavClick }) {
+function DesktopMoreMenu({ items, active, onNavClick, moreLabel }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
   const buttonRef = useRef(null);
   const menuId = "desktop-more-menu";
   const moreActive = items.some((item) => item.id === active);
 
-  // Klik di luar dan Escape hanya dipasang selama dropdown terbuka.
   useEffect(() => {
     if (!isOpen) return undefined;
 
@@ -81,13 +124,13 @@ function DesktopMoreMenu({ items, active, onNavClick }) {
         aria-controls={menuId}
         aria-haspopup="true"
         onClick={() => setIsOpen((open) => !open)}
-        className={`flex min-h-[44px] items-center gap-2 border-b-2 px-2 text-sm font-medium leading-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 ${
+        className={`flex min-h-[44px] items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 ${
           moreActive
-            ? "border-brand-primary text-brand-primary"
-            : "border-transparent text-gray-600 hover:text-gray-900"
+            ? "border-brand-primary font-semibold text-brand-primary"
+            : "border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-900"
         }`}
       >
-        <span>Lainnya</span>
+        <span>{moreLabel}</span>
         <i
           className={`fa-solid fa-chevron-down text-[0.65rem] transition-transform duration-200 ${
             isOpen ? "rotate-180" : ""
@@ -99,7 +142,7 @@ function DesktopMoreMenu({ items, active, onNavClick }) {
       {isOpen && (
         <ul
           id={menuId}
-          className="absolute right-0 top-full mt-1 w-52 rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
+          className="absolute right-0 top-full mt-2 w-52 rounded-lg border border-gray-200 bg-white py-1.5 shadow-sm"
         >
           {items.map((item) => (
             <li key={item.id}>
@@ -110,9 +153,9 @@ function DesktopMoreMenu({ items, active, onNavClick }) {
                   setIsOpen(false);
                   onNavClick(item);
                 }}
-                className={`flex min-h-[44px] items-center px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-inset ${
+                className={`flex min-h-[44px] items-center px-4 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-inset ${
                   active === item.id
-                    ? "text-brand-primary"
+                    ? "bg-brand-light font-semibold text-brand-primary"
                     : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                 }`}
               >
@@ -126,26 +169,26 @@ function DesktopMoreMenu({ items, active, onNavClick }) {
   );
 }
 
-function scrollToSection(section) {
-  section?.scrollIntoView({
+function scrollToSection(section, lenis) {
+  if (!section) return;
+
+  if (lenis) {
+    // Lenis sudah memperhitungkan scroll-margin-top milik section tujuan
+    // (jarak ke header sticky), jadi tidak perlu offset tambahan.
+    lenis.scrollTo(section);
+    return;
+  }
+
+  section.scrollIntoView({
     behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ? "auto"
       : "smooth",
   });
 }
 
-function MobileNavigation({ active, onNavClick }) {
+function MobileNavigation({ active, onNavClick, items }) {
   const [isOpen, setIsOpen] = useState(false);
   const toggleRef = useRef(null);
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -159,7 +202,6 @@ function MobileNavigation({ active, onNavClick }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen]);
 
-  // Drawer tidak boleh tertinggal terbuka saat layar melewati breakpoint xl.
   useEffect(() => {
     if (!isOpen) return undefined;
     const desktopQuery = window.matchMedia("(min-width: 1280px)");
@@ -175,28 +217,29 @@ function MobileNavigation({ active, onNavClick }) {
 
   return (
     <>
-      {/* Mobile Toggle */}
       <button
         type="button"
         ref={toggleRef}
         aria-label={isOpen ? "Tutup menu" : "Buka menu"}
         aria-expanded={isOpen}
         aria-controls="mobile-nav-drawer"
-        className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-xl text-gray-700 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 xl:hidden"
+        className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-xl text-gray-700 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 xl:hidden"
         onClick={() => setIsOpen((open) => !open)}
       >
-        <i className={`fa-solid ${isOpen ? "fa-xmark" : "fa-bars"}`} aria-hidden="true"></i>
+        <i
+          className={`fa-solid ${isOpen ? "fa-xmark" : "fa-bars"}`}
+          aria-hidden="true"
+        ></i>
       </button>
 
-      {/* Mobile Drawer */}
       {isOpen && (
         <nav
           id="mobile-nav-drawer"
-          className="absolute left-0 right-0 top-full max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain border-t border-gray-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] xl:hidden"
+          className="absolute left-0 right-0 top-full max-h-[calc(100dvh-5rem-env(safe-area-inset-top))] overflow-y-auto overscroll-contain border-b border-t border-gray-200 bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-sm xl:hidden"
           aria-label="Navigasi Utama"
         >
           <ul className="space-y-1">
-            {NAV_ITEMS.map((item) => (
+            {items.map((item) => (
               <li key={item.id}>
                 <NavItem
                   item={item}
@@ -216,14 +259,26 @@ function MobileNavigation({ active, onNavClick }) {
   );
 }
 
+const MotionHeader = motion.header;
+
 export default function Header() {
   const [scrollActive, setScrollActive] = useState("home");
   const location = useLocation();
+  const lenis = useContext(LenisContext);
+  const reduceMotion = useReducedMotion();
+  const { site } = useSiteContent();
+  const navItems = buildNavItems(site.nav);
+  const primaryItems = navItems.filter((item) => item.group === "primary");
+  const moreItems = navItems.filter((item) => item.group === "more");
+  const logoUrl = safeImageUrl(site.logoUrl, podoRukun);
+  const partnerLogoUrl = safeImageUrl(site.partnerLogoUrl, bumdesmaNganjuk);
   const routeKey = `${location.pathname}${location.hash}`;
   const isBlog = location.pathname.startsWith("/blog");
   const isGallery = location.pathname.startsWith("/galeri");
   const isTransparency = location.pathname.startsWith("/transparansi");
   const isTeam = location.pathname.startsWith("/pengurus");
+  const isServiceList = location.pathname.startsWith("/layanan");
+  const isFaq = location.pathname.startsWith("/faq");
   const active = isBlog
     ? "blog"
     : isGallery
@@ -232,15 +287,25 @@ export default function Header() {
         ? "transparency"
         : isTeam
           ? "team"
-          : location.pathname === "/"
-            ? scrollActive
-            : "";
+          : isServiceList
+            ? "service-list"
+            : isFaq
+              ? "faq"
+              : location.pathname === "/"
+                ? scrollActive
+                : "";
 
-  // Track active scroll position on homepage.
   useEffect(() => {
     if (location.pathname !== "/") return undefined;
 
-    const sections = ["home", "about", "services", "activity", "contact"];
+    const sections = [
+      "home",
+      "about",
+      "vision-mission",
+      "services",
+      "activity",
+      "contact",
+    ];
     const handleScroll = () => {
       const headerHeight = document.querySelector("header")?.offsetHeight || 72;
       const scrollPosition = window.scrollY + headerHeight + 1;
@@ -263,9 +328,9 @@ export default function Header() {
     };
   }, [location.pathname]);
 
-  // Handle scroll to hash upon navigation to /.
   useEffect(() => {
     if (location.pathname !== "/" || !location.hash) return undefined;
+    if (lenis === undefined) return undefined;
 
     const id = location.hash.slice(1);
     const section = document.getElementById(id);
@@ -273,17 +338,17 @@ export default function Header() {
 
     const preceding = Array.from(section.parentElement?.children || []);
     const sectionIndex = preceding.indexOf(section);
+    let correctionTimer;
     const observer = new ResizeObserver(() => {
       window.clearTimeout(correctionTimer);
-      correctionTimer = window.setTimeout(() => scrollToSection(section), 80);
+      correctionTimer = window.setTimeout(() => scrollToSection(section, lenis), 80);
     });
-    let correctionTimer;
     preceding
       .slice(0, sectionIndex)
       .forEach((element) => observer.observe(element));
 
     const frame = window.requestAnimationFrame(() => {
-      scrollToSection(section);
+      scrollToSection(section, lenis);
       setScrollActive(id);
     });
     const stopObserving = window.setTimeout(() => observer.disconnect(), 3000);
@@ -293,7 +358,7 @@ export default function Header() {
       window.clearTimeout(stopObserving);
       observer.disconnect();
     };
-  }, [location.pathname, location.hash]);
+  }, [lenis, location.pathname, location.hash]);
 
   const handleNavClick = (item) => {
     if (
@@ -301,42 +366,60 @@ export default function Header() {
       location.hash === `#${item.id}` &&
       item.id !== "blog"
     ) {
-      scrollToSection(document.getElementById(item.id));
+      scrollToSection(document.getElementById(item.id), lenis);
     }
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-200 bg-white pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-3 sm:px-6">
+    <MotionHeader
+      className="sticky top-0 z-50 border-b border-gray-200 bg-white pt-[env(safe-area-inset-top)]"
+      initial={reduceMotion ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: reduceMotion ? 0 : 0.35, ease: "easeOut" }}
+    >
+      {/* Tautan lewat navigasi: hanya tampil saat menerima fokus keyboard,
+          sehingga pengguna keyboard bisa langsung ke isi halaman. */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-brand-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+      >
+        Lewati ke konten utama
+      </a>
+      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
           to="/#home"
-          aria-label="BUMDESMA Podo Rukun, Beranda"
-          className="flex min-w-0 shrink items-center gap-2 rounded-md p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 sm:gap-3"
+          aria-label={`${site.name}, ${site.nav?.home || "Beranda"}`}
+          className="flex min-w-0 shrink items-center gap-3 rounded-lg p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
           onClick={() => {
             if (location.pathname === "/" && location.hash === "#home") {
-              scrollToSection(document.getElementById("home"));
+              scrollToSection(document.getElementById("home"), lenis);
             }
           }}
         >
           <img
-            src={bumdesmaNganjuk}
-            alt="BUMDESMA Nganjuk"
-            className="hidden h-8 w-8 shrink-0 object-contain sm:block sm:h-9 sm:w-9"
+            src={partnerLogoUrl}
+            alt={site.legalName}
+            className="hidden h-9 w-9 shrink-0 object-contain sm:block"
           />
           <img
-            src={podoRukun}
-            alt="Podo Rukun"
-            className="h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9"
+            src={logoUrl}
+            alt={site.name}
+            className="h-9 w-9 shrink-0 object-contain"
           />
-          <span className="min-w-0 text-sm font-bold leading-tight tracking-tight text-gray-900 sm:text-base">
-            BUMDESMA
-          </span>
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate text-base font-bold leading-tight tracking-tight text-gray-900">
+              {site.name}
+            </span>
+            <span className="hidden truncate text-[11px] font-medium text-gray-500 sm:block">
+              {site.tagline}
+            </span>
+          </div>
         </Link>
 
         {/* Desktop Nav */}
         <nav className="hidden xl:flex" aria-label="Navigasi Utama">
-          <ul className="flex items-center gap-3 xl:gap-5">
-            {PRIMARY_ITEMS.map((item) => (
+          <ul className="flex items-center xl:gap-2 2xl:gap-4">
+            {primaryItems.map((item) => (
               <li key={item.id}>
                 <NavItem
                   item={item}
@@ -345,21 +428,27 @@ export default function Header() {
                 />
               </li>
             ))}
-            {MORE_ITEMS.length > 0 && (
+            {moreItems.length > 0 && (
               <li>
                 <DesktopMoreMenu
                   key={routeKey}
-                  items={MORE_ITEMS}
+                  items={moreItems}
                   active={active}
                   onNavClick={handleNavClick}
+                  moreLabel={site.nav?.more || "Lainnya"}
                 />
               </li>
             )}
           </ul>
         </nav>
 
-        <MobileNavigation key={routeKey} active={active} onNavClick={handleNavClick} />
+        <MobileNavigation
+          key={routeKey}
+          active={active}
+          onNavClick={handleNavClick}
+          items={navItems}
+        />
       </div>
-    </header>
+    </MotionHeader>
   );
 }

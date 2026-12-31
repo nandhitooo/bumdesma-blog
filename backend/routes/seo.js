@@ -2,6 +2,8 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import { env } from "../config/env.js";
 import { pool } from "../db/pool.js";
+import { DEFAULTS, getSiteIdentity } from "../services/siteContent.js";
+import { escapeXml } from "../services/xml.js";
 
 // Router ini dipasang di ROOT (bukan /api) karena berkas SEO dan pratinjau
 // tautan harus bisa diakses langsung di domain publik, mis. /sitemap.xml.
@@ -30,23 +32,11 @@ const HTML_ESCAPES = {
   "'": "&#39;",
 };
 
-const XML_ESCAPES = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&apos;",
-};
-
-// Semua nilai yang berasal dari database atau env harus melewati salah satu
-// fungsi ini sebelum masuk ke HTML/XML. Tanpa escape, judul artikel bisa
-// menyisipkan tag atau menutup atribut.
+// Nilai dari database atau env yang masuk ke HTML harus melewati fungsi ini.
+// Tanpa escape, judul artikel bisa menyisipkan tag atau menutup atribut.
+// (escapeXml untuk XML berada di services/xml.js.)
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
-}
-
-function escapeXml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (char) => XML_ESCAPES[char]);
 }
 
 function siteUrl() {
@@ -97,9 +87,30 @@ router.get("/sitemap.xml", seoLimiter, async (req, res) => {
     [SITEMAP_LIMIT],
   );
 
+  // Halaman detail layanan berubah-ubah dari panel admin. Jika tabelnya belum
+  // siap atau query gagal, sitemap tetap disajikan tanpa halaman layanan
+  // ketimbang menjawab 500 ke perayap.
+  let serviceRows = [];
+  try {
+    const services = await pool.query(
+      `SELECT slug FROM service_details ORDER BY sort_order ASC, id ASC`,
+    );
+    serviceRows = services.rows;
+  } catch {
+    serviceRows = [];
+  }
+
+  // Halaman statis publik ikut didaftarkan supaya perayap bisa menemukannya
+  // tanpa bergantung pada tautan footer.
   const urls = [
     { loc: absoluteUrl("/") },
     { loc: absoluteUrl("/blog") },
+    { loc: absoluteUrl("/galeri") },
+    { loc: absoluteUrl("/pengurus") },
+    { loc: absoluteUrl("/transparansi") },
+    { loc: absoluteUrl("/layanan") },
+    { loc: absoluteUrl("/faq") },
+    ...serviceRows.map((row) => ({ loc: absoluteUrl(`/layanan/${row.slug}`) })),
     ...rows.map((row) => ({
       loc: absoluteUrl(`/blog/${row.slug}`),
       lastmod: isoDate(row.updated_at),
@@ -126,6 +137,10 @@ router.get("/sitemap.xml", seoLimiter, async (req, res) => {
 });
 
 router.get("/feed.xml", seoLimiter, async (req, res) => {
+  // Judul dan deskripsi saluran ikut panel admin. Kegagalan membaca database
+  // tidak boleh mematikan feed: pakai teks bawaan yang sama dengan API publik.
+  const site = await getSiteIdentity().catch(() => DEFAULTS.site);
+
   // Artikel terbit selalu punya published_at, tetapi COALESCE menjaga data lama
   // yang belum sempat diisi tetap punya tanggal yang valid di feed.
   // Artikel yang masih terjadwal belum masuk feed: pembaca tidak boleh
@@ -158,9 +173,9 @@ router.get("/feed.xml", seoLimiter, async (req, res) => {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0">',
     "  <channel>",
-    "    <title>BUMDESMA Podo Rukun</title>",
+    `    <title>${escapeXml(site.feedTitle)}</title>`,
     `    <link>${escapeXml(siteUrl())}</link>`,
-    "    <description>Kegiatan, layanan, dan berita BUMDESMA Podo Rukun LKD.</description>",
+    `    <description>${escapeXml(site.feedDescription)}</description>`,
     "    <language>id</language>",
     items,
     "  </channel>",
@@ -174,10 +189,11 @@ router.get("/feed.xml", seoLimiter, async (req, res) => {
 });
 
 router.get("/share/:slug", seoLimiter, async (req, res) => {
-  res.setHeader("Cache-Control", "public, max-age=300");
-
   const { slug } = req.params;
   if (!isValidSlug(slug)) {
+    // 404 tidak boleh ikut tersimpan di cache perantara: slug itu bisa dibuat
+    // kapan saja, dan pratinjau basi akan terus disajikan setelahnya.
+    res.setHeader("Cache-Control", "no-store");
     return res
       .status(404)
       .type("html")
@@ -196,6 +212,7 @@ router.get("/share/:slug", seoLimiter, async (req, res) => {
   );
   const article = rows[0];
   if (!article) {
+    res.setHeader("Cache-Control", "no-store");
     return res
       .status(404)
       .type("html")
@@ -241,6 +258,8 @@ router.get("/share/:slug", seoLimiter, async (req, res) => {
 </html>
 `;
 
+  // Hanya pratinjau yang benar-benar ada yang boleh di-cache singkat.
+  res.setHeader("Cache-Control", "public, max-age=300");
   return res.type("html").send(body);
 });
 

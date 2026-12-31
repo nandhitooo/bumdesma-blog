@@ -3,6 +3,8 @@ import { z } from "zod";
 import { pool } from "../db/pool.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
+import { logAudit } from "../services/audit.js";
+import { slugParamSchema } from "../services/slug.js";
 
 // Router publik dan admin dipisah mengikuti pola routes/categories.js: daftar
 // layanan boleh dibaca siapa saja, sedangkan perubahan data hanya untuk admin.
@@ -10,6 +12,10 @@ const publicRouter = express.Router();
 const adminRouter = express.Router();
 
 const idSchema = z.object({ id: z.coerce.number().int().positive() });
+
+// Slug dari URL ikut divalidasi sebelum menyentuh query: tanpa ini nilai seperti
+// "%00" diteruskan apa adanya ke Postgres dan berakhir sebagai 500.
+const slugParamsSchema = z.object({ slug: slugParamSchema });
 
 const plainText = (schema, message) =>
   schema.refine((value) => !/[<>]/.test(value), message);
@@ -97,16 +103,21 @@ publicRouter.get("/", async (req, res) => {
   return res.json({ services: rows });
 });
 
-publicRouter.get("/:slug", async (req, res) => {
-  const { rows } = await pool.query(
-    `SELECT ${SERVICE_COLUMNS} FROM service_details WHERE slug = $1`,
-    [req.params.slug],
-  );
-  if (!rows[0]) {
-    return res.status(404).json({ message: "Layanan tidak ditemukan." });
-  }
-  return res.json({ service: rows[0] });
-});
+publicRouter.get(
+  "/:slug",
+  validate(slugParamsSchema, "params"),
+  async (req, res) => {
+    const { slug } = req.validated.params;
+    const { rows } = await pool.query(
+      `SELECT ${SERVICE_COLUMNS} FROM service_details WHERE slug = $1`,
+      [slug],
+    );
+    if (!rows[0]) {
+      return res.status(404).json({ message: "Layanan tidak ditemukan." });
+    }
+    return res.json({ service: rows[0] });
+  },
+);
 
 adminRouter.use(requireAdmin);
 
@@ -128,6 +139,7 @@ adminRouter.post("/", validate(createServiceSchema), async (req, res) => {
      RETURNING ${SERVICE_COLUMNS}`,
     [slug, title, summary, JSON.stringify(requirements), JSON.stringify(steps), sortOrder],
   );
+  await logAudit(req, "create", "service_detail", rows[0].id);
   return res.status(201).json({ service: rows[0] });
 });
 
@@ -170,6 +182,10 @@ adminRouter.put(
     if (!rows[0]) {
       return res.status(404).json({ message: "Layanan tidak ditemukan." });
     }
+    // Hanya nama field yang dicatat, bukan nilainya.
+    await logAudit(req, "update", "service_detail", rows[0].id, {
+      fields: Object.keys(fields),
+    });
     return res.json({ service: rows[0] });
   },
 );
@@ -185,6 +201,7 @@ adminRouter.delete(
     if (!rowCount) {
       return res.status(404).json({ message: "Layanan tidak ditemukan." });
     }
+    await logAudit(req, "delete", "service_detail", req.validated.params.id);
     return res.status(204).end();
   },
 );

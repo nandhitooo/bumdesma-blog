@@ -9,8 +9,8 @@ import { pool } from "../db/pool.js";
 export const uploadDir = path.join(serverDirPath, "uploads");
 
 // Hanya URL yang dibuat server sendiri yang boleh disentuh untuk dihapus.
-const UPLOAD_URL_PATTERN = /^\/uploads\/[0-9a-fA-F-]{1,64}\.(?:jpg|png|webp)$/;
-const UPLOAD_URL_IN_HTML_PATTERN = /\/uploads\/[0-9a-fA-F-]{1,64}\.(?:jpg|png|webp)/gi;
+const UPLOAD_URL_PATTERN = /^\/uploads\/(?:[a-z-]+\/)?[0-9a-fA-F-]{1,64}\.(?:jpg|png|webp)$/;
+const UPLOAD_URL_IN_HTML_PATTERN = /\/uploads\/(?:[a-z-]+\/)?[0-9a-fA-F-]{1,64}\.(?:jpg|png|webp)/gi;
 
 // Tabel lain yang juga menyimpan URL unggahan. Daftar ini konstanta kode, bukan
 // masukan pengguna, sehingga nama tabel/kolom aman disisipkan ke query. Tanpa
@@ -29,13 +29,13 @@ export function isUploadUrl(value) {
   return typeof value === "string" && UPLOAD_URL_PATTERN.test(value);
 }
 
-// Mengubah URL upload menjadi path absolut. Nama berkas diambil dengan
-// path.basename dan hasilnya harus tetap berada di dalam folder uploads,
-// sehingga nilai seperti "/uploads/../../backend/.env" tidak pernah lolos.
+// Mengubah URL upload menjadi path absolut. URL wajib cocok pola unggahan dan
+// hasilnya harus tetap berada di dalam folder uploads, sehingga nilai seperti
+// "/uploads/../../backend/.env" tidak pernah lolos.
 export function resolveUploadPath(url) {
   if (!isUploadUrl(url)) return null;
 
-  const filePath = path.resolve(uploadDir, path.basename(url));
+  const filePath = path.resolve(uploadDir, url.slice("/uploads/".length));
   const prefix = uploadDir.endsWith(path.sep) ? uploadDir : uploadDir + path.sep;
   return filePath.startsWith(prefix) ? filePath : null;
 }
@@ -68,22 +68,62 @@ export function detectImage(buffer) {
   return null;
 }
 
+// Batas jumlah piksel masukan. Gambar "bom dekompresi" berukuran berkas kecil
+// (mis. PNG 2 MB) bisa mengembang jadi ratusan juta piksel dan menghabiskan
+// memori saat didekode; sharp menolaknya bila melewati batas ini.
+const MAX_INPUT_PIXELS = 24_000_000;
+
 // Memperbaiki orientasi berdasarkan EXIF, mengecilkan lebar maksimal 1600 px
 // tanpa memperbesar gambar kecil, lalu mengonversi ke WebP. Metadata tidak ikut
 // ditulis karena sharp hanya menyertakannya bila diminta secara eksplisit.
 export async function processUploadedImage(buffer) {
   try {
-    const processed = await sharp(buffer)
+    const processed = await sharp(buffer, {
+      limitInputPixels: MAX_INPUT_PIXELS,
+    })
       .rotate()
       .resize({ width: 1600, withoutEnlargement: true })
       .webp({ quality: 80 })
       .toBuffer();
     return { buffer: processed, extension: "webp" };
-  } catch {
-    const error = new Error("Gambar tidak dapat diproses.");
-    error.status = 400;
-    throw error;
+  } catch (error) {
+    // sharp 0.35.5 menolak dekode yang melewati limitInputPixels dengan pesan
+    // "Input image exceeds pixel limit" (sudah diperiksa langsung, bukan tebakan).
+    // Hanya pesan itu yang diterjemahkan; kegagalan lain tetap generik supaya
+    // detail internal tidak bocor ke pengunggah.
+    const tooLarge = /exceeds pixel limit/i.test(error?.message ?? "");
+    const failure = new Error(
+      tooLarge
+        ? "Resolusi gambar terlalu besar (maksimal sekitar 24 megapiksel). Perkecil gambar lalu unggah ulang."
+        : "Gambar tidak dapat diproses.",
+    );
+    failure.status = 400;
+    throw failure;
   }
+}
+
+// Lebar varian responsif yang dibuat bersama berkas asli. Nama berkas varian
+// mengikuti berkas asli dengan akhiran "-<lebar>", mis. <uuid>-480.webp, supaya
+// frontend bisa menurunkannya dari URL asli tanpa kolom tambahan di database.
+export const RESPONSIVE_VARIANT_WIDTHS = [480, 960];
+
+// Membuat varian WebP yang lebih kecil untuk srcset. Berkas asli tidak diubah;
+// varian yang tidak lebih kecil dari aslinya dilewati supaya tidak ada berkas
+// duplikat untuk gambar yang sudah kecil.
+export async function buildResponsiveVariants(buffer) {
+  const { width: originalWidth } = await sharp(buffer).metadata();
+  const variants = [];
+
+  for (const width of RESPONSIVE_VARIANT_WIDTHS) {
+    if (!originalWidth || width >= originalWidth) continue;
+    const variantBuffer = await sharp(buffer)
+      .resize({ width, withoutEnlargement: true })
+      .webp({ quality: 78 })
+      .toBuffer();
+    variants.push({ width, buffer: variantBuffer });
+  }
+
+  return variants;
 }
 
 // Semua gambar unggahan yang dirujuk di dalam HTML artikel (gambar inline).

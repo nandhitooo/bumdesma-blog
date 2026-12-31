@@ -1,9 +1,17 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { adminApi, toSlug } from "./api";
+import EmptyState from "./components/EmptyState";
+import LoadingSkeleton from "./components/LoadingSkeleton";
+import Modal from "./components/Modal";
+import PageHeader from "./components/PageHeader";
+import { useConfirm } from "./components/ConfirmDialog";
+import { useToast } from "./components/Toast";
 
 function AdminCategories() {
   const { user } = useOutletContext();
+  const confirm = useConfirm();
+  const toast = useToast();
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState({ name: "", slug: "" });
   const [editingId, setEditingId] = useState(null);
@@ -66,10 +74,12 @@ function AdminCategories() {
         method: editingId ? "PUT" : "POST",
         body: JSON.stringify(form),
       });
+      toast.show(editingId ? "Kategori diperbarui." : "Kategori ditambahkan.");
       resetForm();
       setRefreshKey((key) => key + 1);
     } catch (requestError) {
       setError(requestError.message);
+      toast.show(requestError.message, "error");
     } finally {
       setSaving(false);
     }
@@ -83,23 +93,101 @@ function AdminCategories() {
   };
 
   const deleteCategory = async (category) => {
-    if (!window.confirm(`Hapus kategori “${category.name}”?`)) return;
+    const confirmed = await confirm({
+      title: "Hapus kategori ini?",
+      message:
+        "Artikel yang memakai kategori ini akan menjadi tanpa kategori. Tindakan ini tidak bisa dibatalkan.",
+      detail: category.name,
+      confirmLabel: "Hapus kategori",
+    });
+    if (!confirmed) return;
+
     setError("");
     try {
       await adminApi(`/api/admin/categories/${category.id}`, { method: "DELETE" });
+      toast.show("Kategori berhasil dihapus.");
+      if (editingId === category.id) resetForm();
       setRefreshKey((key) => key + 1);
     } catch (requestError) {
       setError(requestError.message);
+      toast.show(requestError.message, "error");
     }
   };
 
+  const formElement = (
+    <form onSubmit={submit} className={`${
+        editingId ? "" : "mb-7 rounded-3xl bg-white p-5 shadow-sm sm:p-7"
+      } grid grid-cols-1 gap-4 md:grid-cols-2`}>
+      <div>
+        <label htmlFor="category-name" className="mb-2 block font-bold text-gray-700">
+          Nama kategori
+        </label>
+        <input
+          id="category-name"
+          required
+          maxLength={100}
+          value={form.name}
+          onChange={(event) =>
+            setForm((current) => ({
+              ...current,
+              name: event.target.value,
+              ...(!slugEdited ? { slug: toSlug(event.target.value) } : {}),
+            }))
+          }
+          className="min-h-[44px] w-full rounded-xl border border-gray-200 px-4 py-3 text-base outline-none focus:border-green-700"
+        />
+      </div>
+      <div>
+        <label htmlFor="category-slug" className="mb-2 block font-bold text-gray-700">
+          Alamat halaman
+        </label>
+        <input
+          id="category-slug"
+          required
+          maxLength={120}
+          pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+          value={form.slug}
+          onChange={(event) => {
+            setSlugEdited(true);
+            setForm((current) => ({
+              ...current,
+              slug: event.target.value.toLowerCase().replace(/\s+/g, "-"),
+            }));
+          }}
+          className="min-h-[44px] w-full rounded-xl border border-gray-200 px-4 py-3 text-base outline-none focus:border-green-700"
+        />
+        <p className="mt-1 text-xs text-gray-500">
+          Bagian alamat yang dipakai filter blog, mis. “berita-desa”. Dibuat otomatis dari nama.
+        </p>
+      </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap md:col-span-2">
+        <button
+          type="submit"
+          disabled={saving}
+          className="min-h-[44px] w-full rounded-xl bg-green-700 px-5 py-3 font-bold text-white hover:bg-green-800 disabled:opacity-60 sm:w-auto"
+        >
+          {saving ? "Menyimpan..." : editingId ? "Simpan perubahan" : "Tambah kategori"}
+        </button>
+        {editingId && (
+          <button
+            type="button"
+            onClick={resetForm}
+            className="min-h-[44px] w-full rounded-xl bg-gray-100 px-5 py-3 font-bold text-gray-700 hover:bg-gray-200 sm:w-auto"
+          >
+            Batal
+          </button>
+        )}
+      </div>
+    </form>
+  );
+
   return (
     <section className="mx-auto max-w-5xl">
-      <header className="mb-7">
-        <p className="font-bold text-green-700">Pengaturan</p>
-        <h1 className="mt-1 text-3xl font-extrabold text-gray-900">Kategori</h1>
-        <p className="mt-2 text-gray-600">Atur kategori yang tersedia untuk artikel.</p>
-      </header>
+      <PageHeader
+        eyebrow="Konten"
+        title="Kategori"
+        description="Atur kelompok artikel yang tampil sebagai filter di halaman blog."
+      />
 
       {error && (
         <p role="alert" className="mb-5 rounded-xl bg-red-50 p-4 text-red-700">
@@ -107,69 +195,17 @@ function AdminCategories() {
         </p>
       )}
 
-      <form onSubmit={submit} className="mb-7 grid grid-cols-1 gap-4 rounded-3xl bg-white p-5 shadow-sm md:grid-cols-2 sm:p-7">
-        <div>
-          <label htmlFor="category-name" className="mb-2 block font-bold text-gray-700">
-            Nama kategori
-          </label>
-          <input
-            id="category-name"
-            required
-            maxLength={100}
-            value={form.name}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                name: event.target.value,
-                ...(!slugEdited ? { slug: toSlug(event.target.value) } : {}),
-              }))
-            }
-            className="min-h-[44px] w-full rounded-xl border border-gray-200 px-4 py-3 text-base outline-none focus:border-green-700"
-          />
-        </div>
-        <div>
-          <label htmlFor="category-slug" className="mb-2 block font-bold text-gray-700">
-            Slug
-          </label>
-          <input
-            id="category-slug"
-            required
-            maxLength={120}
-            pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-            value={form.slug}
-            onChange={(event) => {
-              setSlugEdited(true);
-              setForm((current) => ({
-                ...current,
-                slug: event.target.value.toLowerCase().replace(/\s+/g, "-"),
-              }));
-            }}
-            className="min-h-[44px] w-full rounded-xl border border-gray-200 px-4 py-3 text-base outline-none focus:border-green-700"
-          />
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap md:col-span-2">
-          <button
-            type="submit"
-            disabled={saving}
-            className="min-h-[44px] w-full rounded-xl bg-green-700 px-5 py-3 font-bold text-white hover:bg-green-800 disabled:opacity-60 sm:w-auto"
-          >
-            {saving ? "Menyimpan..." : editingId ? "Simpan perubahan" : "Tambah kategori"}
-          </button>
-          {editingId && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="min-h-[44px] w-full rounded-xl bg-gray-100 px-5 py-3 font-bold text-gray-700 hover:bg-gray-200 sm:w-auto"
-            >
-              Batal
-            </button>
-          )}
-        </div>
-      </form>
+      {editingId ? (
+        <Modal title="Ubah kategori" error={error} onClose={resetForm}>
+          {formElement}
+        </Modal>
+      ) : (
+        formElement
+      )}
 
       <div className="overflow-hidden rounded-3xl bg-white shadow-sm">
         {loading ? (
-          <p className="p-10 text-center text-gray-500">Memuat kategori...</p>
+          <LoadingSkeleton rows={3} label="Memuat kategori..." />
         ) : categories.length ? (
           <ul className="divide-y divide-gray-100">
             {categories.map((category) => (
@@ -201,7 +237,11 @@ function AdminCategories() {
             ))}
           </ul>
         ) : (
-          <p className="p-10 text-center text-gray-500">Belum ada kategori.</p>
+          <EmptyState
+            icon="layer-group"
+            title="Belum ada kategori"
+            description="Tambahkan kategori pertama lewat formulir di atas agar artikel bisa dikelompokkan."
+          />
         )}
       </div>
     </section>
@@ -209,3 +249,4 @@ function AdminCategories() {
 }
 
 export default AdminCategories;
+

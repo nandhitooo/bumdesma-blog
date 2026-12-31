@@ -1,21 +1,28 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { apiUrl } from "../lib/apiUrl";
+import { useSiteContent } from "../lib/siteContent";
+import { usePageTitle } from "../lib/usePageTitle";
+import MotionCard from "../components/MotionCard";
+import PageMain from "../components/PageMain";
+import ScrollWordReveal from "../components/ScrollWordReveal";
+import useScrollReveal from "../lib/useScrollReveal";
 
 function ServiceList() {
+  const { sections } = useSiteContent();
+  const sectionRef = useScrollReveal();
+  usePageTitle({
+    title: "Layanan",
+    description: sections.serviceList.description,
+    path: "/layanan",
+  });
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Layanan | BUMDESMA Podo Rukun LKD";
-    return () => {
-      document.title = "BUMDESMA Podo Rukun LKD";
-    };
-  }, []);
-
-  useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/service-details", { signal: controller.signal })
+    fetch(apiUrl("/api/service-details"), { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error("Gagal memuat layanan.");
         return response.json();
@@ -35,18 +42,31 @@ function ServiceList() {
   }, []);
 
   return (
-    <main className="min-h-dvh bg-gray-50 py-10 sm:py-14 lg:py-16">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mb-10 max-w-2xl">
+    <PageMain className="min-h-dvh bg-gray-50 py-12 md:py-20">
+      <div ref={sectionRef} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Breadcrumb */}
+        <nav
+          aria-label="Breadcrumb"
+          data-reveal
+          className="mb-4 flex items-center gap-2 text-xs text-gray-500"
+        >
+          <Link to="/" className="hover:text-brand-primary transition-colors motion-reduce:transition-none">
+            Beranda
+          </Link>
+          <i className="fa-solid fa-chevron-right text-[9px] text-gray-400" aria-hidden="true"></i>
+          <span className="text-gray-900 font-medium">Layanan</span>
+        </nav>
+
+        {/* Uniform Header */}
+        <div data-reveal className="mb-10 max-w-3xl">
           <span className="text-xs font-semibold uppercase tracking-wider text-brand-primary">
-            Unit Usaha
+            {sections.serviceList.eyebrow}
           </span>
-          <h1 className="mt-2 mb-3 text-2xl font-bold tracking-tight text-gray-900 break-words sm:text-3xl lg:text-4xl">
-            Layanan BUMDESMA Podo Rukun
+          <h1 className="mt-1 mb-3 text-3xl md:text-5xl font-bold tracking-tight text-gray-900 break-words">
+            <ScrollWordReveal>{sections.serviceList.title}</ScrollWordReveal>
           </h1>
-          <p className="text-sm text-gray-600 sm:text-base">
-            Ringkasan tiap unit usaha beserta syarat dan alur pengajuan yang
-            perlu disiapkan masyarakat.
+          <p className="text-base sm:text-lg text-gray-600 leading-relaxed">
+            {sections.serviceList.description}
           </p>
         </div>
 
@@ -64,21 +84,25 @@ function ServiceList() {
             Memuat layanan...
           </p>
         ) : services.length ? (
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-            {services.map((service) => (
-              <li
+          <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {services.map((service, index) => (
+              <MotionCard
+                as="li"
                 key={service.id}
-                className="flex min-w-0 flex-col rounded-xl border border-gray-200 bg-white p-6 transition-colors motion-reduce:transition-none hover:border-gray-300 sm:p-7"
+                delay={index * 0.05}
+                className="flex min-w-0 flex-col rounded-lg border border-gray-200 bg-white p-6 sm:p-7 shadow-sm transition-colors motion-reduce:transition-none hover:border-gray-300 justify-between"
               >
-                <h2 className="text-lg font-bold text-gray-900 break-words">
-                  {service.title}
-                </h2>
-                <p className="mt-2 flex-1 break-words text-sm leading-relaxed text-gray-600">
-                  {service.summary || "Belum ada ringkasan."}
-                </p>
+                <div>
+                  <h2 className="text-lg font-bold text-gray-900 break-words mb-2">
+                    {service.title}
+                  </h2>
+                  <p className="break-words text-sm leading-relaxed text-gray-600 line-clamp-3">
+                    {service.summary || "Belum ada ringkasan."}
+                  </p>
+                </div>
                 <Link
                   to={`/layanan/${service.slug}`}
-                  className="mt-5 inline-flex w-fit min-h-[44px] items-center gap-2 rounded-lg text-sm font-semibold text-brand-primary transition-colors motion-reduce:transition-none hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+                  className="mt-6 inline-flex w-fit min-h-[44px] items-center gap-2 rounded-lg text-sm font-semibold text-brand-primary transition-colors motion-reduce:transition-none hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
                 >
                   <span>Lihat syarat dan alur pengajuan</span>
                   <i
@@ -86,22 +110,21 @@ function ServiceList() {
                     aria-hidden="true"
                   ></i>
                 </Link>
-              </li>
+              </MotionCard>
             ))}
           </ul>
         ) : (
-          <div className="mx-auto max-w-lg rounded-xl border border-gray-200 bg-white p-6 text-center sm:p-12">
+          <div className="mx-auto max-w-lg rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
             <h2 className="mb-1 text-lg font-bold text-gray-900">
-              Belum ada layanan
+              <ScrollWordReveal>{sections.serviceList.emptyTitle}</ScrollWordReveal>
             </h2>
             <p className="text-sm text-gray-600">
-              Detail layanan akan tampil di sini setelah ditambahkan melalui
-              panel admin.
+              {sections.serviceList.emptyText}
             </p>
           </div>
         )}
       </div>
-    </main>
+    </PageMain>
   );
 }
 
